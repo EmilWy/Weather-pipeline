@@ -1,0 +1,67 @@
+import gzip
+import json
+from pathlib import Path
+
+import pandas as pd
+
+FILES_LOCATION = Path("data/open_meteo/historical")
+BRONZE_TABLE_PATH = Path("data/bronze/initial_load")
+
+def load_historical_year(year:int)->list[dict]:
+    file_location = FILES_LOCATION / f"year={year}" / "response.json.gz"
+    with gzip.open(file_location, "rt", encoding="utf-8") as file:
+        return json.load(file)
+
+def transform_historical_year(data:list[dict], year:int)->pd.DataFrame:
+    frames = []
+    for city in data:
+        hourly = city["hourly"]
+        df = pd.DataFrame(
+            {
+                "timestamp_UTC": hourly["time"],
+                "temperature_2m": hourly["temperature_2m"],
+                "relative_humidity_2m" : hourly["relative_humidity_2m"],
+                "precipitation": hourly["precipitation"],
+                "wind_speed_10m": hourly["wind_speed_10m"],
+            }
+        )
+        units = city["hourly_units"]
+        df["temperature_2m_unit"] = units["temperature_2m"]
+        df["relative_humidity_2m_unit"] = units["relative_humidity_2m"]
+        df["precipitation_unit"] = units["precipitation"]
+        df["wind_speed_10m_unit"] = units["wind_speed_10m"]
+
+        df["latitude"] = city["latitude"]
+        df["longitude"] = city["longitude"]
+        
+        df["year"] = year
+        df["source"] = "open_meteo"
+        df["model"] = "era5"
+        df["ingested_at"] = pd.Timestamp.now(tz="UTC")
+        
+        frames.append(df)
+    df = pd.concat(frames, ignore_index=True)
+    return df
+
+def save_bronze_table(df:pd.DataFrame, year:int)->None:
+    output_dir = BRONZE_TABLE_PATH / f'year={year}'
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_file = output_dir / f"weather_{year}.parquet"
+    df.to_parquet(output_file, index=False, engine="pyarrow", compression="snappy")
+    print(f"Plik zapisany w formacie Parquet: {output_file}, liczba wierszy: {len(df)}")
+
+def process_historical_year(year:int)->None:
+    print(f"Starting to load year: {year}")
+    data = load_historical_year(year)
+    df = transform_historical_year(data, year)
+    save_bronze_table(df, year)
+    print(f"Finished loading year: {year}")
+    
+if __name__ == "__main__":
+    YEAR = 2001
+    process_historical_year(YEAR)
+    # docker compose run --rm python-app python -c "import pyarrow.parquet as pq; 
+    # print(pq.read_table(
+        # 'data/bronze/weather/year=2025/weather.parquet'
+        # ).slice(0, 10).to_pandas().to_string(index=False)
+    #)"
