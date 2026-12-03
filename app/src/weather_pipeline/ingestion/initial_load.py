@@ -1,7 +1,7 @@
 import csv
 from weather_pipeline.ingestion.historical_weather_api import fetch_historical_weather, save_historical_weather_to_file
 
-CITIES_CSV_PATH = "config/cities.csv"
+CITIES_CSV_PATH = "files_config/cities.csv"
 
 def load_cities_from_csv(file_path: str) -> list[dict]:
     with open(file_path, mode="r", encoding="utf-8") as csvfile:
