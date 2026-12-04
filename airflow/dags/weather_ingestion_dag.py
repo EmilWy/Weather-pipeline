@@ -17,19 +17,16 @@ def ingest_data():
         
         BRONZE_DIR = Path(f"data/bronze/initial_load/year={year}")
         
-        if not BRONZE_DIR.exists():
-            ingest_year(year)
+        if RESPONSE_DIR.exists() and BRONZE_DIR.exists():
+            continue
+        else:
+            if not RESPONSE_DIR.exists():
+                ingest_year(year)
             if WRONG_FILE.exists():
-                WRONG_FILE.unlink()
-                ingest_year(year) # retry ingestion if tmp file exists
-                return
+                RESPONSE_DIR.unlink(missing_ok=True)
             elif RESPONDE_FILE.exists():
                 process_historical_year(year)
-                print(f"Data for year {year} ingested successfully.")
-                return
-        else:
-            continue  # Skip ingestion if the bronze directory already exists
-        
+            return
     print("Initial load completed for all years.")
             
 
@@ -40,6 +37,7 @@ with DAG(
     },
     description="A DAG to ingest weather data from OpenWeatherMap API",
     schedule="0 */2 * * *", # every 2 hours
+    max_active_runs=1,
     start_date=pendulum.datetime(2026, 12, 4, tz="Europe/Warsaw"),
     catchup=False, # dont catchup, as problem may be from API rate limits, so try within next 2 hours
 ) as dag:
