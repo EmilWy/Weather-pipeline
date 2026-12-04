@@ -26,10 +26,10 @@ def transform_historical_year(data:list[dict], year:int)->pd.DataFrame:
             }
         )
         units = city["hourly_units"]
-        df["temperature_2m_unit"] = units["temperature_2m"]
-        df["relative_humidity_2m_unit"] = units["relative_humidity_2m"]
-        df["precipitation_unit"] = units["precipitation"]
-        df["wind_speed_10m_unit"] = units["wind_speed_10m"]
+        df.insert(2, "temperature_2m_unit", units["temperature_2m"])
+        df.insert(4, "relative_humidity_2m_unit", units["relative_humidity_2m"])
+        df.insert(6, "precipitation_unit", units["precipitation"])
+        df.insert(8, "wind_speed_10m_unit", units["wind_speed_10m"])
 
         df["latitude"] = city["latitude"]
         df["longitude"] = city["longitude"]
@@ -37,7 +37,9 @@ def transform_historical_year(data:list[dict], year:int)->pd.DataFrame:
         df["year"] = year
         df["source"] = "open_meteo"
         df["model"] = "era5"
-        df["ingested_at"] = pd.Timestamp.now(tz="UTC")
+        df["hash"] = pd.util.hash_pandas_object(df, index=False).astype("int64")
+        df["batch_id"] = f"initial_load_{year}"
+        df["ingested_at"] = pd.Timestamp.now(tz="Europe/Warsaw")
         
         frames.append(df)
     df = pd.concat(frames, ignore_index=True)
