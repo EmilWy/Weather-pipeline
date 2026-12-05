@@ -43,6 +43,31 @@ services:
       - ./config:/app/files_config:ro
       - ./data:/app/data
       - ./app/src:/app/src:ro
+      - ./app/tests:/app/tests:ro
+
+    profiles:
+      - tools
+    
+    working_dir: /app
+
+  tests:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+
+    container_name: weather_tests
+
+    env_file:
+      - .env
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    volumes:
+      - ./data:/app/data
+      - ./app/src:/app/src:ro
+      - ./app/tests:/app/tests:ro
 
     profiles:
       - tools
