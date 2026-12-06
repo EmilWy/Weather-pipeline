@@ -11,6 +11,7 @@ from weather_pipeline.storage.bronze import process_historical_year
 CITIES_CSV_PATH = "files_config/cities.csv"
 START_YEAR = 2001
 END_YEAR = pendulum.now("Europe/Warsaw").year - 1
+CURRENT_YEAR = pendulum.now("Europe/Warsaw").year
 
 @provide_session
 def pause_dag(session=None):

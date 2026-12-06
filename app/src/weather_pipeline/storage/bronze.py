@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import pandas as pd
 from weather_pipeline.ingestion.historical_weather_api import merge_prev_folder
+from weather_pipeline.storage.db import finished_processing
 
 FILES_LOCATION = Path("data/open_meteo/historical")
 BRONZE_TABLE_PATH = Path("data/bronze/initial_load")
@@ -64,9 +65,13 @@ def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->
         output_dir = BRONZE_TABLE_PATH / f'year={year}' / f'month={month:02d}'
     else:
         output_dir = BRONZE_TABLE_PATH / f'year={year}'
+        
     output_dir.mkdir(parents=True, exist_ok=True)
+    
     output_file = output_dir / f"weather.parquet"
+    
     df.to_parquet(output_file, index=False, engine="pyarrow", compression="snappy")
+    finished_processing(output_dir, 'PROCESSED')
     print(f"Plik zapisany w formacie Parquet: {output_file}, liczba wierszy: {len(df)}")
 
 def process_historical_year(year:int)->None:

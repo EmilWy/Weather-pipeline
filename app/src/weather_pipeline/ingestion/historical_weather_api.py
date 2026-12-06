@@ -1,11 +1,11 @@
 from importlib.resources import files
 import pandas as pd
-
 import requests
 import json
+import pendulum
 import gzip
 from pathlib import Path
-
+from weather_pipeline.storage.db import new_batch_insert
 #from weather_pipeline.storage.bronze import save_bronze_table
 
 
@@ -18,14 +18,14 @@ VARIABLES = [
     "wind_speed_10m",
 ]
 
-def fetch_historical_weather(cities: list[dict], year:int) -> list[dict]:
+def fetch_historical_weather(cities: list[dict], year:int, month_s:int=None, day_s:int=None, month_e:int=None, day_e:int=None,  source_model:str="era5") -> list[dict]:
     params = {
         "latitude": ",".join(city["latitude"] for city in cities),
         "longitude": ",".join(city["longitude"] for city in cities),
-        "start_date": f"{year}-01-01",
-        "end_date": f"{year}-12-31",
+        "start_date": f"{year}-{month_s or 1:02d}-{day_s or 1:02d}",
+        "end_date": f"{year}-{month_e or 12:02d}-{day_e or 31:02d}",
         "hourly": ",".join(VARIABLES),
-        "models": "era5",
+        "models": source_model,
         "timezone": "GMT",
     }
     for i in range(3):
@@ -50,23 +50,28 @@ def save_historical_weather_to_file(data: list[dict], year:int, month:int=None, 
         raise ValueError("Month must be between 1 and 12.")
     
     if day is not None:
-        output_dir = Path(
-            f"data/open_meteo/historical/year={year}/month={month:02d}/day={day:02d}"
-        )
+        output_dir = Path(f"data/open_meteo/historical/year={year}/month={month:02d}/day={day:02d}")
+        
+        output_date_s = output_date_e = pendulum.datetime(year, month, day, tz="Europe/Warsaw").date()
+        
         if day == 1:
             results = merge_prev_folder(year, "open_meteo", month)
             save_historical_weather_to_file(results)
         if month == 1 and day == 1:
             results = merge_prev_folder(year, "open_meteo")
             save_historical_weather_to_file(results)
+            
     elif month is not None:
         output_dir = Path(
             f"data/open_meteo/historical/year={year}/month={month:02d}"
         )
+        output_date_s = pendulum.datetime(year, month, 1, tz="Europe/Warsaw").date()
+        output_date_e = pendulum.datetime(year, month, 1, tz="Europe/Warsaw").add(months=1).substract(day=1).date()
+        
     else:
-        output_dir = Path(
-            f"data/open_meteo/historical/year={year}"
-        )
+        output_dir = Path(f"data/open_meteo/historical/year={year}")
+        output_date_s = pendulum.datetime(year, 1, 1, tz="Europe/Warsaw").date()
+        output_date_e = pendulum.datetime(year, 12, 31, tz="Europe/Warsaw").date()
     output_dir.mkdir(parents=True, exist_ok=True)
     
     temp_path = output_dir / "response.json.gz.tmp"
@@ -76,7 +81,7 @@ def save_historical_weather_to_file(data: list[dict], year:int, month:int=None, 
         json.dump(data, file)
 
     temp_path.replace(final_path)
-
+    new_batch_insert(output_date_s, output_date_e, output_dir)
 
 def merge_prev_folder(year: int, source: str, month: int = None) -> None:
     if source == "open_meteo":
