@@ -16,8 +16,17 @@ CREATE TABLE IF NOT EXISTS weather.control_table (
     ingested_at TIMESTAMPTZ,
     processed_at TIMESTAMPTZ,
 
-    CONSTRAINT unique_batch
-        UNIQUE (start_date, end_date)
+    is_active BOOLEAN DEFAULT TRUE,
 
-    CONSTRAINT valid_date_range CHECK (end_date >= start_date)
+    CONSTRAINT unique_batch
+        UNIQUE (data_source, start_date, end_date)
+
+    CONSTRAINT ingestion_status
+        CHECK (ingestion_status in ('PENDING', 'PROCESSING', 'PROCESSED', 'FAILED'))
+
+    CONSTRAINT silver_status
+        CHECK (silver_status in ('PENDING', 'PROCESSING', 'PROCESSED', 'FAILED'))
+
+    CONSTRAINT valid_date_range 
+        CHECK (end_date >= start_date)
 );
