@@ -1,8 +1,9 @@
 from pathlib import Path
+from typing import Literal
 import gzip
 import json
 import pandas as pd
-import weather_pipeline.files_config.locations as wp_loc
+import weather_pipeline.files_config.files_locations as wp_loc
 
 def get_previous_files(year: int, base_path: Path, filename: str,  month: int = None) -> tuple[list[Path], int, int]:
     previous_month = None
@@ -44,7 +45,7 @@ def merge_parquet_files(files: list[Path]) -> pd.DataFrame:
     ]
     return pd.concat(frames, ignore_index=True)
 
-def merge_prev_folder(source:str, year:int, month:int=None):
+def merge_prev_folder(source: Literal['open_meteo', 'bronze'], year:int, month:int=None):
     sources = {
         "open_meteo": {
             "base_path": wp_loc.SOURCE_LOCATION['Path'],
@@ -67,7 +68,7 @@ def merge_prev_folder(source:str, year:int, month:int=None):
         filename=sources[source]["filename"],
         month=month,
     )
-    if len(files) <= 1:
+    if not files:
         return None
 
     print(f"Merging {source}: {files[0].parent}")

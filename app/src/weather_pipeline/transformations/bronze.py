@@ -4,15 +4,15 @@ from pathlib import Path
 import pandas as pd
 from weather_pipeline.utility.merge_files import merge_prev_folder
 from weather_pipeline.storage.db_control_table import set_status_by_source, insert_bronze_path
-from weather_pipeline.utility.paths import create_file_path
-from weather_pipeline.files_config.locations import SOURCE_LOCATION, BRONZE_LOCATION
+from weather_pipeline.utility.get_paths import create_file_path
+from weather_pipeline.files_config.files_locations import SOURCE_LOCATION, BRONZE_LOCATION
 
-def load_historical_year(year:int, month:int=None, day:int=None)->tuple[Path, list[dict]]:
+def load_historical_data(year:int, month:int=None, day:int=None)->tuple[Path, list[dict]]:
     file_location = create_file_path(SOURCE_LOCATION["Path"], SOURCE_LOCATION["file"], year, month, day)
     with gzip.open(file_location, "rt", encoding="utf-8") as file:
         return json.load(file)
 
-def transform_historical_year(data:list[dict], year:int, month:int=None, day:int=None)->pd.DataFrame:
+def transform_historical_data(data:list[dict], year:int, month:int=None, day:int=None)->pd.DataFrame:
     if data is None:
         return
     frames = []
@@ -66,11 +66,11 @@ def save_df_parquet(data:pd.DataFrame, file_location:Path)->bool:
 def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->None:
     if day is not None:
         if day == 1:
-            results = merge_prev_folder("bronze", year, month)
-            save_bronze_table(results)
+            result = merge_prev_folder("bronze", year, month)
         if month == 1 and day == 1:
-            results = merge_prev_folder("bronze", year)
-            save_bronze_table(results)
+            result = merge_prev_folder("bronze", year)
+        if result:
+            save_bronze_table(*result)
             
     source_file_location = create_file_path(
         SOURCE_LOCATION["Path"], 
@@ -106,8 +106,8 @@ def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->
 def process_historical_year(year:int)->None:
     print(f"Starting to load year: {year}")
     
-    data = load_historical_year(year)
-    df = transform_historical_year(data, year)
+    data = load_historical_data(year)
+    df = transform_historical_data(data, year)
     if df is not None:
         save_bronze_table(df, year)
         print(f"Finished loading year: {year}")

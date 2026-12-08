@@ -6,8 +6,8 @@ import pandas as pd
 from pathlib import Path
 from unittest.mock import Mock
 
-import weather_pipeline.storage.bronze as wp_bronze
-import weather_pipeline.files_config.locations as wp_path_config
+import weather_pipeline.transformations.bronze as wp_bronze
+import weather_pipeline.files_config.files_locations as wp_path_config
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def historical_data():
         (2001, 1, 2, "year=2001/month=01/day=02/response.json.gz"),
     ],
 )
-def test_load_historical_year(
+def test_load_historical_data(
     tmp_path,
     monkeypatch,
     historical_data,
@@ -61,26 +61,26 @@ def test_load_historical_year(
 
     monkeypatch.setitem(wp_path_config.SOURCE_LOCATION, "Path", tmp_path)
 
-    result_data = wp_bronze.load_historical_year(
+    result_data = wp_bronze.load_historical_data(
         year, month, day
     )
 
     assert result_data == historical_data
 
 
-def test_load_historical_year_file_not_found(
+def test_load_historical_data_file_not_found(
     tmp_path,
     monkeypatch,
 ):
     monkeypatch.setitem(wp_path_config.SOURCE_LOCATION, "Path", tmp_path)
 
     with pytest.raises(FileNotFoundError):
-        wp_bronze.load_historical_year(2099)
+        wp_bronze.load_historical_data(2099)
 
 
-def test_transform_historical_year(historical_data):
+def test_transform_historical_data(historical_data):
 
-    df = wp_bronze.transform_historical_year(
+    df = wp_bronze.transform_historical_data(
         historical_data,
         year=2001,
     )
@@ -152,7 +152,7 @@ def test_transform_batch_id(
     expected_batch_id,
 ):
 
-    df = wp_bronze.transform_historical_year(
+    df = wp_bronze.transform_historical_data(
         historical_data,
         year=2001,
         month=month,
@@ -179,7 +179,7 @@ def test_save_bronze_table(
 ):
     monkeypatch.setitem(wp_path_config.BRONZE_LOCATION, "Path", tmp_path,)
 
-    df = wp_bronze.transform_historical_year(
+    df = wp_bronze.transform_historical_data(
         historical_data,
         year,
         month,
@@ -224,13 +224,13 @@ def test_process_historical_year(
 
     monkeypatch.setattr(
         wp_bronze,
-        "load_historical_year",
+        "load_historical_data",
         load_mock,
     )
 
     monkeypatch.setattr(
         wp_bronze,
-        "transform_historical_year",
+        "transform_historical_data",
         transform_mock,
     )
 
@@ -269,13 +269,13 @@ def test_process_historical_year_transform_error(
 
     monkeypatch.setattr(
         wp_bronze,
-        "load_historical_year",
+        "load_historical_data",
         Mock(return_value=(source_dir, historical_data)),
     )
 
     monkeypatch.setattr(
         wp_bronze,
-        "transform_historical_year",
+        "transform_historical_data",
         Mock(side_effect=ValueError("Invalid weather data")),
     )
 
