@@ -51,7 +51,7 @@ def set_status_by_bronze(bronze_path: str, result: Literal['PROCESSED', 'FAILED'
             cursor.execute(query, (result, folder_str))
             return cursor.rowcount
 
-def set_status_by_source(source_path: str, result: Literal['PROCESSED', 'FAILED']):
+def set_status_by_source(source_path: str, result: Literal['PROCESSING', 'PROCESSED', 'FAILED']):
     query = """
         UPDATE weather.control_table
         SET ingestion_status = %s

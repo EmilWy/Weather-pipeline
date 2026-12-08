@@ -2,7 +2,7 @@ import requests
 import json
 import gzip
 from pathlib import Path
-from weather_pipeline.storage.db_control_table import new_batch_insert
+from weather_pipeline.storage.db_control_table import new_batch_insert, set_status_by_source
 from weather_pipeline.utility.paths import create_file_path
 from weather_pipeline.utility.dates import transform_date
 from weather_pipeline.files_config.locations import SOURCE_LOCATION
@@ -74,16 +74,25 @@ def save_historical_weather_to_file(data: list[dict], year: int, month: int = No
             results = merge_prev_folder("open_meteo", year)
             save_historical_weather_to_file(results)
 
-    file_location = create_file_path(
+    source_file_location = create_file_path(
         SOURCE_LOCATION["Path"], 
         SOURCE_LOCATION["file"], 
         year, 
         month, 
         day,
     )
-    is_sucess = save_json_gzip(data, file_location)
+    is_sucess = save_json_gzip(data, source_file_location)
+    register_weather_batch(year, month, day, source_file_location.parent)
     if is_sucess:
-        register_weather_batch(year, month, day, file_location.parent)
+        set_status_by_source(
+            source_path=source_file_location.parent, 
+            result='PROCESSING',
+        )
+    else:
+        set_status_by_source(
+            source_path=source_file_location.parent, 
+            result='FAILED',
+        )
 
 
 '''  

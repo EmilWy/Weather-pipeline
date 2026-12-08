@@ -79,19 +79,28 @@ def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->
         month, 
         day,
     ) 
-    file_location = create_file_path(
+    bronze_file_location = create_file_path(
         BRONZE_LOCATION["Path"], 
         BRONZE_LOCATION["file"], 
         year, 
         month, 
         day,
     )
-    is_sucess = save_df_parquet(df, file_location)
+    is_sucess = save_df_parquet(df, bronze_file_location)
     if is_sucess == True:
-        insert_bronze_path(source_file_location.parent, file_location.parent)
-        set_status_by_source(source_file_location.parent, 'PROCESSED')
+        insert_bronze_path(
+            source_path=source_file_location.parent, 
+            bronze_path=bronze_file_location.parent
+        )
+        set_status_by_source(
+            source_path=source_file_location.parent, 
+            result='PROCESSED',
+        )
     else:
-        set_status_by_source(source_file_location.parent, 'FAILED')
+        set_status_by_source(
+            source_path=source_file_location.parent, 
+            result='FAILED',
+        )
     
 
 def process_historical_year(year:int)->None:
