@@ -2,24 +2,19 @@ import gzip
 import json
 from pathlib import Path
 import pandas as pd
-from weather_pipeline.ingestion.historical_weather_api import merge_prev_folder
-from weather_pipeline.storage.db import finished_processing
+from weather_pipeline.utility.merge_files import merge_prev_folder
+from weather_pipeline.storage.db_control_table import set_status_by_source, insert_bronze_path
+from weather_pipeline.utility.paths import create_file_path
+from weather_pipeline.files_config.locations import SOURCE_LOCATION, BRONZE_LOCATION
 
-FILES_LOCATION = Path("data/open_meteo/historical")
-BRONZE_TABLE_PATH = Path("data/bronze/initial_load")
-
-def load_historical_year(year:int, month:int=None, day:int=None)->list[dict]:
-    if day is not None:
-        file_location = FILES_LOCATION / f"year={year}" / f"month={month:02d}" / f"day={day:02d}" / "response.json.gz"
-    elif month is not None:
-        file_location = FILES_LOCATION / f"year={year}" / f"month={month:02d}" / "response.json.gz"
-    else:
-        file_location = FILES_LOCATION / f"year={year}" / "response.json.gz"
-    
+def load_historical_year(year:int, month:int=None, day:int=None)->tuple[Path, list[dict]]:
+    file_location = create_file_path(SOURCE_LOCATION["Path"], SOURCE_LOCATION["file"], year, month, day)
     with gzip.open(file_location, "rt", encoding="utf-8") as file:
         return json.load(file)
 
 def transform_historical_year(data:list[dict], year:int, month:int=None, day:int=None)->pd.DataFrame:
+    if data is None:
+        return
     frames = []
     for city in data:
         hourly = city["hourly"]
@@ -52,34 +47,64 @@ def transform_historical_year(data:list[dict], year:int, month:int=None, day:int
     df = pd.concat(frames, ignore_index=True)
     return df
 
+def save_df_parquet(data:pd.DataFrame, file_location:Path)->bool:
+    file_location.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        data.to_parquet(
+            file_location, 
+            index=False, 
+            engine="pyarrow", 
+            compression="snappy",
+        )
+        print(f"Plik zapisany w formacie Parquet: {file_location}, liczba wierszy: {len(data)}")
+        return True
+    except ValueError:
+        print(f"Error zapisu pliku Parquet: {file_location}")
+        return False
+    
+    
 def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->None:
     if day is not None:
-        output_dir = BRONZE_TABLE_PATH / f'year={year}' / f'month={month:02d}' / f'day={day:02d}'
         if day == 1:
-            results = merge_prev_folder(save_bronze_table, year, "bronze", month)
-            save_bronze_table(save_bronze_table)
+            results = merge_prev_folder("bronze", year, month)
+            save_bronze_table(results)
         if month == 1 and day == 1:
-            results = merge_prev_folder(save_bronze_table, year, "bronze")
-            save_bronze_table(save_bronze_table)
-    elif month is not None:
-        output_dir = BRONZE_TABLE_PATH / f'year={year}' / f'month={month:02d}'
+            results = merge_prev_folder("bronze", year)
+            save_bronze_table(results)
+            
+    source_file_location = create_file_path(
+        SOURCE_LOCATION["Path"], 
+        SOURCE_LOCATION["file"], 
+        year, 
+        month, 
+        day,
+    ) 
+    file_location = create_file_path(
+        BRONZE_LOCATION["Path"], 
+        BRONZE_LOCATION["file"], 
+        year, 
+        month, 
+        day,
+    )
+    is_sucess = save_df_parquet(df, file_location)
+    if is_sucess == True:
+        insert_bronze_path(source_file_location.parent, file_location.parent)
+        set_status_by_source(source_file_location.parent, 'PROCESSED')
     else:
-        output_dir = BRONZE_TABLE_PATH / f'year={year}'
-        
-    output_dir.mkdir(parents=True, exist_ok=True)
+        set_status_by_source(source_file_location.parent, 'FAILED')
     
-    output_file = output_dir / f"weather.parquet"
-    
-    df.to_parquet(output_file, index=False, engine="pyarrow", compression="snappy")
-    finished_processing(output_dir, 'PROCESSED')
-    print(f"Plik zapisany w formacie Parquet: {output_file}, liczba wierszy: {len(df)}")
 
 def process_historical_year(year:int)->None:
     print(f"Starting to load year: {year}")
+    
     data = load_historical_year(year)
     df = transform_historical_year(data, year)
-    save_bronze_table(df, year)
-    print(f"Finished loading year: {year}")
+    if df is not None:
+        save_bronze_table(df, year)
+        print(f"Finished loading year: {year}")
+    else:
+        print(f"FAILITURE while loading year: {year}")
+        
     
 if __name__ == "__main__":
     YEAR = 2001

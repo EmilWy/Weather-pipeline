@@ -1,24 +1,18 @@
 import gzip
 import json
-
 from anyio import Path
 import pandas as pd
 import pytest
-
 import weather_pipeline.storage.bronze as wp_bronze
 import weather_pipeline.ingestion.historical_weather_api as wp_api
+import weather_pipeline.files_config.locations as wp_path_config
+import weather_pipeline.utility.merge_files as wp_merge
 
 @pytest.fixture
 def project_dir(tmp_path, monkeypatch):
     """Przenosi testy do tymczasowego katalogu."""
     monkeypatch.chdir(tmp_path)
-
-    monkeypatch.setattr(
-        wp_bronze,
-        "BRONZE_TABLE_PATH",
-        tmp_path / "data/bronze/initial_load"
-    )
-
+    monkeypatch.setitem(wp_path_config.BRONZE_LOCATION, 'Path', tmp_path / "data/bronze/initial_load")
     return tmp_path
 
 
@@ -68,7 +62,7 @@ def test_merge_raw_days_into_month(project_dir, monkeypatch):
         mock_save
     )
 
-    data, year, month = wp_api.merge_prev_folder(2025, "open_meteo", 1)
+    data, year, month = wp_merge.merge_prev_folder("open_meteo", 2025, 1)
 
     assert year == 2024
     assert month == 12
@@ -111,7 +105,7 @@ def test_merge_bronze_days_into_month(project_dir, monkeypatch):
         mock_save
     )
 
-    data, year, month = wp_api.merge_prev_folder(2025, "bronze", 1)
+    data, year, month = wp_merge.merge_prev_folder("bronze", 2025, 1)
 
     assert year == 2024
     assert month == 12
@@ -153,7 +147,7 @@ def test_merge_bronze_months_into_year(project_dir, monkeypatch):
         mock_save
     )
 
-    data, year, month = wp_api.merge_prev_folder(2025, "bronze")
+    data, year, month = wp_merge.merge_prev_folder("bronze", 2025)
 
     assert year == 2024
     assert month is None
@@ -195,7 +189,7 @@ def test_merge_raw_months_into_year(project_dir, monkeypatch):
         mock_save
     )
 
-    data, year, month = wp_api.merge_prev_folder(2025, "open_meteo")
+    data, year, month = wp_merge.merge_prev_folder("open_meteo", 2025)
 
     assert year == 2024
     assert month is None
@@ -227,7 +221,7 @@ def test_no_merge_when_only_one_file(project_dir, monkeypatch):
         fail_if_called
     )
 
-    wp_api.merge_prev_folder(2025, "bronze", 1)
+    wp_merge.merge_prev_folder("bronze", 2025, 1)
 
 
 # --------------------------------------------------
@@ -239,7 +233,7 @@ def test_no_merge_when_only_one_file(project_dir, monkeypatch):
     ["bronze", "open_meteo"]
 )
 def test_missing_directory(project_dir, source):
-    wp_api.merge_prev_folder(2025, source, 1)
+    wp_merge.merge_prev_folder(source, 2025, 1)
 
 
 # --------------------------------------------------
@@ -248,7 +242,7 @@ def test_missing_directory(project_dir, source):
 
 def test_invalid_source(project_dir):
     with pytest.raises(ValueError):
-        wp_api.merge_prev_folder(2025, "invalid", 1)
+        wp_merge.merge_prev_folder("invalid", 2025, 1)
 
 
 # --------------------------------------------------
@@ -275,7 +269,7 @@ def test_merge_is_not_repeated_after_consolidation(project_dir, monkeypatch):
         fail_if_called
     )
 
-    wp_api.merge_prev_folder(2025, "bronze", 1)
+    wp_merge.merge_prev_folder("bronze", 2025, 1)
 
 def test_january_first_triggers_both_merges(project_dir, monkeypatch):
     calls = []
@@ -284,7 +278,7 @@ def test_january_first_triggers_both_merges(project_dir, monkeypatch):
         calls.append((year, source, month))
 
     monkeypatch.setattr(
-        wp_api,
+        wp_merge,
         "merge_prev_folder",
         mock_merge
     )

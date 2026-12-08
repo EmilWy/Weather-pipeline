@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS weather.control_table (
     ingestion_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     silver_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
 
+    source_path TEXT,
     bronze_path TEXT,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

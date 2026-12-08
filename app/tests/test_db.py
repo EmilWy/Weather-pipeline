@@ -1,14 +1,15 @@
-from weather_pipeline.storage.db import (
-    get_connection, 
+from weather_pipeline.storage.db_control_table import (
     new_batch_insert, 
     delete_batch, 
-    finished_processing,
+    set_status_by_bronze,
     deactivate_batch,
     get_bronze_status,
+    set_status_by_source,
     get_is_active,
-    days_months_for_merge
+    days_months_for_merge,
+    insert_bronze_path
     )
-from datetime import date
+from weather_pipeline.storage.db import get_connection
 import pytest
 
 def test_postgres_connection():
@@ -25,7 +26,7 @@ def test_postgres_connection():
 def test_batch():
     start_date = "2098-01-01"
     end_date = "2098-12-31"
-    folder = "test/bronze/weather/year=2098"
+    folder = "test/open_meteo/weather/year=2098"
 
     batch_id = new_batch_insert(start_date, end_date, folder,)
 
@@ -44,9 +45,9 @@ def test_bigger_batch():
     day_one_start = day_one_end = "2096-01-01"
     day_two_start = day_two_end = "2096-01-02"
     day_three_start = day_three_end = "2096-02-02"
-    folder_one = "test/bronze/weather/year=2096/month=1/day=1"
-    folder_two = "test/bronze/weather/year=2096/month=1/day=2"
-    folder_three = "test/bronze/weather/year=2096/month=2/day=2"
+    folder_one = "test/open_meteo/weather/year=2096/month=1/day=1"
+    folder_two = "test/open_meteo/weather/year=2096/month=1/day=2"
+    folder_three = "test/open_meteo/weather/year=2096/month=2/day=2"
     first_batch_id = new_batch_insert(day_one_start, day_one_end, folder_one,)
     second_batch_id = new_batch_insert(day_two_start, day_two_end, folder_two,)
     third_batch_id = new_batch_insert(day_three_start, day_three_end, folder_three,)
@@ -65,7 +66,7 @@ def test_bigger_batch():
 def test_new_batch_insert():
     start = "2097-01-01"
     end = "2097-12-31"
-    folder = "test/bronze/weather/year=2097"
+    folder = "test/open_meteo/weather/year=2097"
 
     batch_id = new_batch_insert(start, end, folder)
 
@@ -77,7 +78,7 @@ def test_new_batch_insert():
 def test_duplicate_batch():
     start = "2096-01-01"
     end = "2096-12-31"
-    folder = "test/bronze/weather/year=2096"
+    folder = "test/open_meteo/weather/year=2096"
 
     first_id = new_batch_insert(start, end, folder)
     second_id = new_batch_insert(start, end, folder)
@@ -89,10 +90,27 @@ def test_duplicate_batch():
         delete_batch(first_id)
 
 
-def test_finished_processing(test_batch):
+def test_set_status_by_bronze(test_batch):
     folder = test_batch["folder"]
+    bronze_path = "test/bronze/weather/year=2098"
+    
+    afected = insert_bronze_path(folder, bronze_path)
+    
+    assert afected == 1
+    
+    updated_rows = set_status_by_bronze(
+        bronze_path,
+        "PROCESSED",
+    )
 
-    updated_rows = finished_processing(
+    assert updated_rows == 1
+
+    result = get_bronze_status(test_batch["batch_id"])
+    assert result == "PROCESSED"
+
+def test_set_status_by_source(test_batch):
+    folder = test_batch["folder"]
+    updated_rows = set_status_by_source(
         folder,
         "PROCESSED",
     )
@@ -102,12 +120,11 @@ def test_finished_processing(test_batch):
     result = get_bronze_status(test_batch["batch_id"])
     assert result == "PROCESSED"
 
-
 def test_delete_batch():
     batch_id = new_batch_insert(
         "2095-01-01",
         "2095-12-31",
-        "test/bronze/weather/year=2095",
+        "test/open_meteo/weather/year=2095",
     )
 
     assert batch_id is not None
