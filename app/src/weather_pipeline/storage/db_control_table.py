@@ -1,5 +1,6 @@
 from dotenv import load_dotenv
 from typing import Literal
+from pathlib import Path
 load_dotenv()
 from weather_pipeline.storage.db import get_connection
 
@@ -125,3 +126,15 @@ def get_is_active(batch:int):
             cursor.execute(query, (batch,))
             result = cursor.fetchone()
             return result[0] if result else None
+
+def deactivate_whole_batch_based_on_folder_name(path:Path)->None:
+    query = '''
+    UPDATE weather.control_table
+    SET is_active = False
+    WHERE source_path LIKE CONCAT(%s,'%%') OR
+    bronze_path LIKE CONCAT(%s,'%%')
+    '''
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(query, (str(path), str(path),))
+            return cursor.rowcount

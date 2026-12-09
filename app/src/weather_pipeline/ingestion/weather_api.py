@@ -66,14 +66,14 @@ def register_weather_batch(year: int,  month: int = None, day: int = None, folde
     )
 
 def save_historical_weather_to_file(data: list[dict], year: int, month: int = None,  day: int = None) -> None:
-    if day is not None:
+    """ if day is not None:
         if day == 1:
             result = merge_prev_folder("open_meteo", year, month)
-        if month == 1 and day == 1:
-            result = merge_prev_folder("open_meteo", year)
+            if month == 1:
+                result = merge_prev_folder("open_meteo", year)
         if result:
             save_historical_weather_to_file(*result)
-
+ """
     source_file_location = create_file_path(
         SOURCE_LOCATION["Path"], 
         SOURCE_LOCATION["file"], 

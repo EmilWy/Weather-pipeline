@@ -4,8 +4,10 @@ from airflow.models import DagModel
 from airflow.utils.session import provide_session
 from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
-from pathlib import Path
-from weather_pipeline.ingestion.ingest_data import ingest_data_from_api_to_bronze, check_lacking_historical_data
+from weather_pipeline.ingestion.ingest_data import (
+    check_lacking_historical_data,
+    ingest_data_from_api_to_bronze_every_2_h,
+)
 
 @provide_session
 def pause_dag(session=None):
@@ -30,7 +32,7 @@ def fetch_weather_data(**context):
         task_ids="branching",
         key="missing_historical_data",
     )
-    ingest_data_from_api_to_bronze(*missing_data)
+    ingest_data_from_api_to_bronze_every_2_h(*missing_data)
 
 
 with DAG(

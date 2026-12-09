@@ -54,6 +54,21 @@ def ingest_data_from_api_to_bronze(year:int, month:int=None, day:int=None)->None
         data = load_historical_data(year=year, month=month, day=day)
         df = transform_historical_data(data, year=year, month=month, day=day)
         save_bronze_table(df, year=year, month=month, day=day)
-        print(f"Ingestion attempt complete for: {year}{month or None}{day or None}")
+        print(f"Ingestion attempt complete for: {year}-{month or None}-{day or None}")
     else:
-        print(f"FAILED ingestion from the source: {year}{month or None}{day or None}")
+        print(f"FAILED ingestion from the source: {year}-{month or None}-{day or None}")
+        
+def ingest_data_from_api_to_bronze_every_2_h(year:int, month:int=None, day:int=None):
+    result = (year, month, day)
+    if result[2] is not None:
+        while result[2] is not None:
+            ingest_data_from_api_to_bronze(*result)
+            result = check_lacking_historical_data()
+    elif result[1] is not None:
+        while result[1] is not None:
+            ingest_data_from_api_to_bronze(*result)
+            result = check_lacking_historical_data()
+    else:
+        ingest_data_from_api_to_bronze(*result)
+    return
+    

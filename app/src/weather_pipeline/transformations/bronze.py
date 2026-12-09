@@ -64,13 +64,13 @@ def save_df_parquet(data:pd.DataFrame, file_location:Path)->bool:
     
     
 def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->None:
-    if day is not None:
+    """ if day is not None:
         if day == 1:
             result = merge_prev_folder("bronze", year, month)
         if month == 1 and day == 1:
             result = merge_prev_folder("bronze", year)
         if result:
-            save_bronze_table(*result)
+            save_bronze_table(*result) """
             
     source_file_location = create_file_path(
         SOURCE_LOCATION["Path"], 

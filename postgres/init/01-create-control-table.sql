@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS weather.control_table (
     source_path TEXT,
     bronze_path TEXT,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW() AT TIME ZONE 'Europe/Warsaw',
     ingested_at TIMESTAMPTZ,
     processed_at TIMESTAMPTZ,
 

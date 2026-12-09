@@ -4,9 +4,13 @@ import gzip
 import json
 import pandas as pd
 import weather_pipeline.files_config.files_locations as wp_loc
+from weather_pipeline.storage.db_control_table import deactivate_whole_batch_based_on_folder_name
+import calendar
+import shutil
 
-def get_previous_files(year: int, base_path: Path, filename: str,  month: int = None) -> tuple[list[Path], int, int]:
+def get_previous_files(year: int, base_path: Path, filename: str, month: int = None) -> tuple[list[Path], int, int | None]:
     previous_month = None
+
     if month is None:
         previous_year = year - 1
     elif month == 1:
@@ -19,17 +23,49 @@ def get_previous_files(year: int, base_path: Path, filename: str,  month: int = 
     previous_dir = base_path / f"year={previous_year}"
 
     if previous_month is not None:
-        previous_dir = previous_dir / f"month={previous_month:02d}"
+        previous_dir /= f"month={previous_month:02d}"
 
     if not previous_dir.exists():
-        return ([], previous_year, previous_month)
+        return [], previous_year, previous_month
 
-    pattern = (
-        f"month=*/{filename}"
-        if month is None
-        else f"day=*/{filename}"
-    )
-    return (list(previous_dir.glob(pattern)), previous_year, previous_month)
+    # Sprawdzanie kompletności miesiąca, jak brakuje dni to usuń i dezatywuj w control_table
+    # będzie dodany cały rok w kolejnej iteracji
+    if month is not None:
+        expected_days = calendar.monthrange(
+            previous_year, previous_month
+        )[1]
+
+        existing_days = {
+            int(path.name.split("=")[1])
+            for path in previous_dir.glob("day=*")
+            if path.is_dir()
+        }
+
+        if len(existing_days) != expected_days:
+            shutil.rmtree(previous_dir)
+            deactivate_whole_batch_based_on_folder_name(previous_dir)
+            return [], previous_year, previous_month
+
+        pattern = f"day=*/{filename}"
+
+    # Sprawdzanie kompletności roku, jak brakuje miesięcy to usuń i dezatywuj w control_table
+    # będzie dodany cały rok w kolejnej iteracji
+    else:
+        existing_months = {
+            int(path.name.split("=")[1])
+            for path in previous_dir.glob("month=*")
+            if path.is_dir()
+        }
+
+        if len(existing_months) != 12:
+            shutil.rmtree(previous_dir)
+            deactivate_whole_batch_based_on_folder_name(previous_dir)
+            return [], previous_year, None
+
+        pattern = f"month=*/{filename}"
+
+    files = list(previous_dir.glob(pattern))
+    return files, previous_year, previous_month
 
 def merge_json_files(files: list[Path]) -> list[dict]:
     merged_data = []
