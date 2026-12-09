@@ -13,7 +13,7 @@ def new_batch_insert(s_date:str, e_date:str, folder_l:str):
         source_path,
         ingested_at
     )
-    VALUES(%s, %s, 'PROCESSING', 'PENDING', %s, NOW())
+    VALUES(%s, %s, 'PROCESSING', 'PENDING', %s, NOW() AT TIME ZONE 'Europe/Warsaw')
     ON CONFLICT (data_source, start_date, end_date)
     DO NOTHING
     RETURNING batch_id;
