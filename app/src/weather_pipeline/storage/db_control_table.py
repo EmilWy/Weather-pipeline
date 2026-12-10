@@ -4,7 +4,7 @@ from pathlib import Path
 load_dotenv()
 from weather_pipeline.storage.db import get_connection
 
-def new_batch_insert(s_date:str, e_date:str, folder_l:str):
+def new_batch_insert(s_date:str, e_date:str, folder_l:str)->int:
     query = '''
     INSERT INTO weather.control_table(
         start_date,
@@ -26,7 +26,7 @@ def new_batch_insert(s_date:str, e_date:str, folder_l:str):
         result = cursor.fetchone()
     return result[0] if result else None
 
-def insert_bronze_path(source_path:str, bronze_path:str):
+def insert_bronze_path(source_path:str, bronze_path:str)->int:
     query = '''
     UPDATE weather.control_table
     SET bronze_path = %s
@@ -39,7 +39,7 @@ def insert_bronze_path(source_path:str, bronze_path:str):
             return cursor.rowcount 
     
 
-def set_status_by_bronze(bronze_path: str, result: Literal['PROCESSED', 'FAILED']):
+def set_status_by_bronze(bronze_path: str, result: Literal['PROCESSED', 'FAILED'])->int:
     query = """
         UPDATE weather.control_table
         SET ingestion_status = %s
@@ -52,7 +52,7 @@ def set_status_by_bronze(bronze_path: str, result: Literal['PROCESSED', 'FAILED'
             cursor.execute(query, (result, folder_str))
             return cursor.rowcount
 
-def set_status_by_source(source_path: str, result: Literal['PROCESSING', 'PROCESSED', 'FAILED']):
+def set_status_by_source(source_path: str, result: Literal['PROCESSING', 'PROCESSED', 'FAILED'])->int:
     query = """
         UPDATE weather.control_table
         SET ingestion_status = %s
@@ -65,7 +65,7 @@ def set_status_by_source(source_path: str, result: Literal['PROCESSING', 'PROCES
             cursor.execute(query, (result, folder_str))
             return cursor.rowcount
 
-def delete_batch(batch: int):
+def delete_batch(batch: int)->int:
     query = """
         DELETE FROM weather.control_table
         WHERE batch_id = %s;
@@ -76,7 +76,7 @@ def delete_batch(batch: int):
             cursor.execute(query, (batch,))
             return cursor.rowcount
     
-def deactivate_batch(batch:str):
+def deactivate_batch(batch:str)->int:
     query = '''
     UPDATE weather.control_table
     SET is_active = False
@@ -87,7 +87,7 @@ def deactivate_batch(batch:str):
             cursor.execute(query, (batch,))
             return cursor.rowcount
 
-def days_months_for_merge(year:int, month:int=None):
+def days_months_for_merge(year:int, month:int=None)->list[tuple[any, ...]]:
     merge_by = 'month' if month is not None else 'year'
     date_for_merge = f'{year}'+(f'-{month}-01' if month else '-01-01')
     query = '''
@@ -103,7 +103,7 @@ def days_months_for_merge(year:int, month:int=None):
             )
             return cursor.fetchall()
     
-def get_bronze_status(batch:int):
+def get_bronze_status(batch:int)->str:
     query = """
         SELECT ingestion_status
         FROM weather.control_table
@@ -115,7 +115,7 @@ def get_bronze_status(batch:int):
             result = cursor.fetchone()
             return result[0] if result else None
     
-def get_is_active(batch:int):
+def get_is_active(batch:int)->bool:
     query = """
         SELECT is_active
         FROM weather.control_table
@@ -127,7 +127,7 @@ def get_is_active(batch:int):
             result = cursor.fetchone()
             return result[0] if result else None
 
-def deactivate_whole_batch_based_on_folder_name(path:Path)->None:
+def deactivate_whole_batch_based_on_folder_name(path:Path)->int:
     query = '''
     UPDATE weather.control_table
     SET is_active = False
@@ -138,3 +138,19 @@ def deactivate_whole_batch_based_on_folder_name(path:Path)->None:
         with conn.cursor() as cursor:
             cursor.execute(query, (str(path), str(path),))
             return cursor.rowcount
+        
+def get_bronze_files_to_transform_to_silver()->list[tuple[Path]]:
+    query = '''
+    SELECT bronze_path
+    FROM weather.control_table
+    WHERE ingestion_status = 'PROCESSED'
+    AND silver_status = 'PENDING'
+    AND is_active = true
+    '''
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(query=query)
+            return cursor.fetchall()
+
+           
+    

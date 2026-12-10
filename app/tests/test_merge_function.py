@@ -6,7 +6,7 @@ import json
 import pandas as pd
 import pytest
 
-import weather_pipeline.transformations.bronze as wp_bronze
+import weather_pipeline.ingestion.bronze as wp_bronze
 import weather_pipeline.ingestion.weather_api as wp_api
 import weather_pipeline.files_config.files_locations as wp_path_config
 import weather_pipeline.utility.merge_files as wp_merge

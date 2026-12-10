@@ -1,7 +1,7 @@
 from weather_pipeline.ingestion.weather_api import fetch_historical_weather, save_historical_weather_to_file
 from weather_pipeline.files_config.files_locations import CITIES_CSV_PATH, BRONZE_LOCATION
 from weather_pipeline.utility.get_cities import load_cities_from_csv
-from weather_pipeline.transformations.bronze import load_historical_data, transform_historical_data, save_bronze_table
+from weather_pipeline.ingestion.bronze import load_historical_data, transform_historical_data, save_bronze_table
 from weather_pipeline.files_config.dates import (
     START_YEAR,
     END_OF_HISTORICAL_YEAR,

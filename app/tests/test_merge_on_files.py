@@ -3,7 +3,7 @@ import pytest
 from unittest.mock import Mock
 
 import weather_pipeline.ingestion.weather_api as source
-import weather_pipeline.transformations.bronze as bronze
+import weather_pipeline.ingestion.bronze as bronze
 
 
 @pytest.mark.parametrize(

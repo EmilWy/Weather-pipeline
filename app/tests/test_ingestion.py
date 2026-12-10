@@ -6,7 +6,7 @@ import pandas as pd
 from pathlib import Path
 from unittest.mock import Mock
 
-import weather_pipeline.transformations.bronze as wp_bronze
+import weather_pipeline.ingestion.bronze as wp_bronze
 import weather_pipeline.files_config.files_locations as wp_path_config
 
 
