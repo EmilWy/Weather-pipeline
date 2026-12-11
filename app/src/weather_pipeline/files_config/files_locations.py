@@ -11,3 +11,8 @@ BRONZE_LOCATION = {
     "Path": Path("data/bronze/initial_load"),
     "file": "weather.parquet",
 }
+
+SILVER_LOCATION = {
+    "Path": Path("data/silver"),
+    "file": ".parquet",
+}

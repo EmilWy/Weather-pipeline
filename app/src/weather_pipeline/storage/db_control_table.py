@@ -150,7 +150,8 @@ def get_bronze_files_to_transform_to_silver()->list[tuple[Path]]:
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(query=query)
-            return cursor.fetchall()
+            rows = cursor.fetchall()
+            return [Path(row[0]) for row in rows]
 
            
     

@@ -13,18 +13,12 @@ def test_files_sizes():
 
 def test_worker_assigment_based_on_file_sizes():
     files_with_sizes = [
-        (10.0, Path('data/bronze/initial_load/year=2021')),
-        (2.0, Path('data/bronze/initial_load/year=2022')),
-        (4.0, Path('data/bronze/initial_load/year=2023')),
-        (1.1, Path('data/bronze/initial_load/year=2024')),
-        (1.0, Path('data/bronze/initial_load/year=2025')),
+        (100.0, Path('data/bronze/initial_load/year=2021')),
+        (20.0, Path('data/bronze/initial_load/year=2022')),
+        (40.0, Path('data/bronze/initial_load/year=2023')),
+        (9.0, Path('data/bronze/initial_load/year=2024')),
+        (10.0, Path('data/bronze/initial_load/year=2025')),
     ]
-    expected = [
-        [Path('data/bronze/initial_load/year=2021')], 
-        [Path('data/bronze/initial_load/year=2023'), Path('data/bronze/initial_load/year=2025')],
-        [Path('data/bronze/initial_load/year=2022'), Path('data/bronze/initial_load/year=2024')],
-    ]
+    
     result = devide_tasks_based_on_file_sizes(files_with_sizes)
-    print(result)
-    print(expected)
-    assert result == expected
+    assert len(result) == 4

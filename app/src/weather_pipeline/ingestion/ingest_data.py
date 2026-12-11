@@ -60,12 +60,12 @@ def ingest_data_from_api_to_bronze(year:int, month:int=None, day:int=None)->None
         
 def ingest_data_from_api_to_bronze_every_2_h(year:int, month:int=None, day:int=None):
     result = (year, month, day)
-    if result[2] is not None:
-        while result[2] is not None:
+    if result and result[2] is not None:
+        while result and result[2] is not None:
             ingest_data_from_api_to_bronze(*result)
             result = check_lacking_historical_data()
-    elif result[1] is not None:
-        while result[1] is not None:
+    elif result and result[1] is not None:
+        while result and result[1] is not None:
             ingest_data_from_api_to_bronze(*result)
             result = check_lacking_historical_data()
     else:

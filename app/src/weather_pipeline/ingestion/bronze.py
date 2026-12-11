@@ -2,10 +2,15 @@ import gzip
 import json
 from pathlib import Path
 import pandas as pd
-from weather_pipeline.utility.merge_files import merge_prev_folder
 from weather_pipeline.storage.db_control_table import set_status_by_source, insert_bronze_path
 from weather_pipeline.utility.get_paths import create_file_path
-from weather_pipeline.files_config.files_locations import SOURCE_LOCATION, BRONZE_LOCATION
+from weather_pipeline.utility.get_cities import load_cities_from_csv
+from weather_pipeline.files_config.files_locations import (
+    SOURCE_LOCATION, 
+    BRONZE_LOCATION, 
+    SILVER_LOCATION,
+    CITIES_CSV_PATH
+)
 
 def load_historical_data(year:int, month:int=None, day:int=None)->tuple[Path, list[dict]]:
     file_location = create_file_path(SOURCE_LOCATION["Path"], SOURCE_LOCATION["file"], year, month, day)
@@ -15,6 +20,7 @@ def load_historical_data(year:int, month:int=None, day:int=None)->tuple[Path, li
 def transform_historical_data(data:list[dict], year:int, month:int=None, day:int=None)->pd.DataFrame:
     if data is None:
         return
+    create_silver_dim_cities(data=data)
     frames = []
     for city in data:
         hourly = city["hourly"]
@@ -114,7 +120,47 @@ def process_historical_year(year:int)->None:
     else:
         print(f"FAILITURE while loading year: {year}")
         
-    
+def create_silver_dim_cities(data: list[dict]) -> None:
+    silver_path = SILVER_LOCATION["Path"]
+    silver_path.mkdir(parents=True, exist_ok=True)
+    dim_locations_path = silver_path / "dim_locations.parquet"
+
+    if not dim_locations_path.exists():
+        cities = load_cities_from_csv(CITIES_CSV_PATH)
+        if len(data) != len(cities):
+            raise ValueError(
+                f"Number of API responses ({len(data)}) "
+                f"does not match number of cities ({len(cities)})."
+            )
+        
+        locations = []
+
+        for city, response in zip(cities, data):
+            locations.append({
+                "city_id": city["city_id"],
+                "city": city["city"],
+                "country": city["country"],
+
+                "latitude": float(city["latitude"]),
+                "longitude": float(city["longitude"]),
+
+                # Actual coordinates returned by Open-Meteo
+                "actual_latitude": response["latitude"],
+                "actual_longitude": response["longitude"],
+            })
+
+        dim_locations = pd.DataFrame(locations)
+
+        dim_locations.to_parquet(
+            dim_locations_path,
+            index=False
+        )
+        print(f"Created: {dim_locations_path}")
+    else:
+        print(f"Dim_cities already exists, skipping: {dim_locations_path}")
+
+
+
 if __name__ == "__main__":
     YEAR = 2001
     process_historical_year(YEAR)

@@ -12,4 +12,3 @@ def load_cities_from_csv(file_path: str) -> list[dict]:
                 'longitude': row['longitude'],
             } for row in data
         ]
-        
