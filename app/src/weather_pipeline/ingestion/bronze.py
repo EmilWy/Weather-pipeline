@@ -13,7 +13,7 @@ from weather_pipeline.files_config.files_locations import (
 )
 
 def load_historical_data(year:int, month:int=None, day:int=None)->tuple[Path, list[dict]]:
-    file_location = create_file_path(SOURCE_LOCATION["Path"], SOURCE_LOCATION["file"], year, month, day)
+    file_location = create_file_path(SOURCE_LOCATION["path"], SOURCE_LOCATION["file"], year, month, day)
     with gzip.open(file_location, "rt", encoding="utf-8") as file:
         return json.load(file)
 
@@ -79,14 +79,14 @@ def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->
             save_bronze_table(*result) """
             
     source_file_location = create_file_path(
-        SOURCE_LOCATION["Path"], 
+        SOURCE_LOCATION["path"], 
         SOURCE_LOCATION["file"], 
         year, 
         month, 
         day,
     ) 
     bronze_file_location = create_file_path(
-        BRONZE_LOCATION["Path"], 
+        BRONZE_LOCATION["path"], 
         BRONZE_LOCATION["file"], 
         year, 
         month, 
@@ -121,11 +121,11 @@ def process_historical_year(year:int)->None:
         print(f"FAILITURE while loading year: {year}")
         
 def create_silver_dim_cities(data: list[dict]) -> None:
-    silver_path = SILVER_LOCATION["Path"]
+    silver_path = SILVER_LOCATION["path"] / SILVER_LOCATION["dim"] / SILVER_LOCATION["loc"]
     silver_path.mkdir(parents=True, exist_ok=True)
     dim_locations_path = silver_path / "dim_locations.parquet"
 
-    if not dim_locations_path.exists():
+    if not silver_path.exists():
         cities = load_cities_from_csv(CITIES_CSV_PATH)
         if len(data) != len(cities):
             raise ValueError(

@@ -75,7 +75,7 @@ def save_historical_weather_to_file(data: list[dict], year: int, month: int = No
             save_historical_weather_to_file(*result)
  """
     source_file_location = create_file_path(
-        SOURCE_LOCATION["Path"], 
+        SOURCE_LOCATION["path"], 
         SOURCE_LOCATION["file"], 
         year, 
         month, 

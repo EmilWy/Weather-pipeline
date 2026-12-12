@@ -40,8 +40,8 @@ def historical_data():
     "year, month, day, expected_path",
     [
         (2001, None, None, "year=2001/response.json.gz"),
-        (2001, 1, None, "year=2001/month=01/response.json.gz"),
-        (2001, 1, 2, "year=2001/month=01/day=02/response.json.gz"),
+        (2001, 1, None, "year=2001/month=1/response.json.gz"),
+        (2001, 1, 2, "year=2001/month=1/day=2/response.json.gz"),
     ],
 )
 def test_load_historical_data(
@@ -59,7 +59,7 @@ def test_load_historical_data(
     with gzip.open(source_dir, "wt", encoding="utf-8") as file:
         json.dump(historical_data, file)
 
-    monkeypatch.setitem(wp_path_config.SOURCE_LOCATION, "Path", tmp_path)
+    monkeypatch.setitem(wp_path_config.SOURCE_LOCATION, "path", tmp_path)
 
     result_data = wp_bronze.load_historical_data(
         year, month, day
@@ -72,7 +72,7 @@ def test_load_historical_data_file_not_found(
     tmp_path,
     monkeypatch,
 ):
-    monkeypatch.setitem(wp_path_config.SOURCE_LOCATION, "Path", tmp_path)
+    monkeypatch.setitem(wp_path_config.SOURCE_LOCATION, "path", tmp_path)
 
     with pytest.raises(FileNotFoundError):
         wp_bronze.load_historical_data(2099)
@@ -177,7 +177,7 @@ def test_save_bronze_table(
     month,
     expected_path,
 ):
-    monkeypatch.setitem(wp_path_config.BRONZE_LOCATION, "Path", tmp_path,)
+    monkeypatch.setitem(wp_path_config.BRONZE_LOCATION, "path", tmp_path,)
 
     df = wp_bronze.transform_historical_data(
         historical_data,

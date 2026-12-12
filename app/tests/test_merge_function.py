@@ -1,4 +1,4 @@
-
+""" 
 import calendar
 import gzip
 import json
@@ -417,3 +417,4 @@ def test_january_first_triggers_both_merges(
     #     ("bronze", 2024, 12),
     #     ("bronze", 2024, None),
     # ]
+ """

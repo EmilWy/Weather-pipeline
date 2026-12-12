@@ -54,7 +54,7 @@ with DAG(
     fetch_weather_data_task = PythonOperator(
     task_id="fetch_weather_data_task",
     python_callable=fetch_weather_data,
-)
+    )
     
     trigger_finish_load = EmptyOperator(
         task_id="trigger_finish_load",
