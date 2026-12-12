@@ -45,7 +45,7 @@ def read_files_from_bronze(spark: SparkSession) -> DataFrame:
     return spark.read.parquet(*paths)
 
 def read_dim_locations(spark: SparkSession) -> DataFrame:
-    df = spark.read.parquet(str(SILVER_LOCATION["path"]))
+    df = spark.read.parquet(str(SILVER_LOCATION["path"] / SILVER_LOCATION["dim"] / SILVER_LOCATION["loc"]))
     
     for column in df.columns:
         if isinstance(df.schema[column].dataType, StringType):
@@ -132,7 +132,7 @@ def save_silver(spark: SparkSession, df: DataFrame) -> None:
     if not fs.exists(hadoop_path):
         (
             df
-            .repartition("year", "month")
+            .repartition(4, "year", "month")
             .write
             .mode("overwrite")
             .partitionBy("year", "month")
