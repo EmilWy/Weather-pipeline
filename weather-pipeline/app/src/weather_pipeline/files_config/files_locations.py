@@ -19,3 +19,4 @@ SILVER_LOCATION = {
     "file": ".parquet",
     "loc": "locations"
 }
+

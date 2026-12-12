@@ -8,13 +8,15 @@ from weather_pipeline.transformations.bronze_to_silver import (
     transform_bronze_to_silver,
     save_silver
 )
-from weather_pipeline.files_config.files_locations import SILVER_LOCATION
+from weather_pipeline.storage.db_control_table import set_silver_status_as, get_bronze_files_to_transform_to_silver
+
 
 def run_silver_pipeline():
 
     spark = create_spark_session()
 
     try:
+        files = get_bronze_files_to_transform_to_silver()
         bronze_df = read_files_from_bronze(spark)
         cities_df = read_dim_locations(spark)
         
@@ -23,7 +25,17 @@ def run_silver_pipeline():
         silver_df = transform_bronze_to_silver(joined_fact_df)
         
         save_silver(spark, silver_df)
+        
+        set_silver_status_as(files, "PROCESSED")
+        
+    except Exception as e:
+        set_silver_status_as(
+            files,
+            status="FAILED",
+            error=str(e)
+        )
 
+        raise
     finally:
         spark.stop()
 

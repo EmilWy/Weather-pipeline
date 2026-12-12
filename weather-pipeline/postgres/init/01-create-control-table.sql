@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS weather.control_table (
     is_active BOOLEAN DEFAULT TRUE,
 
     error_mss TEXT,
-
+ 
     CONSTRAINT unique_batch
         UNIQUE (data_source, start_date, end_date)
 

@@ -14,7 +14,7 @@ def new_batch_insert(s_date:str, e_date:str, folder_l:str)->int:
         source_path,
         ingested_at
     )
-    VALUES(%s, %s, 'PROCESSING', 'PENDING', %s, NOW() AT TIME ZONE 'Europe/Warsaw')
+    VALUES(%s, %s, 'PROCESSING', 'PENDING', %s, NOW())
     ON CONFLICT (data_source, start_date, end_date)
     DO NOTHING
     RETURNING batch_id;
@@ -28,9 +28,9 @@ def new_batch_insert(s_date:str, e_date:str, folder_l:str)->int:
 
 def insert_bronze_path(source_path:str, bronze_path:str)->int:
     query = '''
-    UPDATE weather.control_table
-    SET bronze_path = %s
-    WHERE source_path = %s
+        UPDATE weather.control_table
+        SET bronze_path = %s
+        WHERE source_path = %s
     '''
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -78,9 +78,9 @@ def delete_batch(batch: int)->int:
     
 def deactivate_batch(batch:str)->int:
     query = '''
-    UPDATE weather.control_table
-    SET is_active = False
-    WHERE batch_id = %s
+        UPDATE weather.control_table
+        SET is_active = False
+        WHERE batch_id = %s
     '''
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -129,10 +129,10 @@ def get_is_active(batch:int)->bool:
 
 def deactivate_whole_batch_based_on_folder_name(path:Path)->int:
     query = '''
-    UPDATE weather.control_table
-    SET is_active = False
-    WHERE source_path LIKE CONCAT(%s,'%%') OR
-    bronze_path LIKE CONCAT(%s,'%%')
+        UPDATE weather.control_table
+        SET is_active = False
+        WHERE source_path LIKE CONCAT(%s,'%%') OR
+        bronze_path LIKE CONCAT(%s,'%%')
     '''
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -153,5 +153,26 @@ def get_bronze_files_to_transform_to_silver()->list[tuple[Path]]:
             rows = cursor.fetchall()
             return [Path(row[0]) for row in rows]
 
-           
-    
+def set_silver_status_as(paths: list[Path], status: Literal["PROCESSED", "FAILED"], error: str = None) -> int:
+    if not paths:
+        return 0
+    placeholders = ", ".join(["%s"] * len(paths))
+
+    query = f'''
+        UPDATE weather.control_table
+        SET
+            silver_status = %s,
+            error_mss = %s,
+            processed_at = CASE
+                WHEN %s = 'PROCESSED' THEN NOW()
+                ELSE NULL
+            END
+        WHERE bronze_path IN ({placeholders})
+    '''
+
+    params = (status, error, status, *[str(path) for path in paths])
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(query, params)
+            return cursor.rowcount

@@ -47,7 +47,7 @@ def transform_historical_data(data:list[dict], year:int, month:int=None, day:int
         df["model"] = "era5"
         df["hash"] = pd.util.hash_pandas_object(df, index=False).astype("int64")
         df["batch_id"] = f"load_{year}{month:02d}{day:02d}" if month and day else f"load_{year}{month:02d}" if month else f"load_{year}"
-        df["ingested_at"] = pd.Timestamp.now(tz="Europe/Warsaw")
+        df["ingested_at"] = pd.Timestamp.now()
         
         frames.append(df)
     df = pd.concat(frames, ignore_index=True)
