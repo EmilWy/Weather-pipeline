@@ -181,7 +181,7 @@ data/silver/
         └── month=1/
 ```
 
-### 4. Gold Layer (TODO)
+### 4. Gold Layer (In Works)
 
 The Gold layer provides analytical datasets optimized for reporting and business analysis.
 
