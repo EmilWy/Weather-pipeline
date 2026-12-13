@@ -27,7 +27,7 @@ with DAG(
         "depends_on_past": False,
     },
     description="A DAG to ingest weather data from OpenWeatherMap API",
-    schedule="0 3 * * *",
+    schedule="0 1 * * *",
     max_active_runs=1,
     start_date=pendulum.datetime(2026, 12, 4, tz="Europe/Warsaw"),
     catchup=False,

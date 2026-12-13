@@ -1,38 +1,27 @@
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 import pendulum
 from airflow import DAG
-from airflow.models import DagModel
-from airflow.utils.session import provide_session
 from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
 from weather_pipeline.ingestion.ingest_data import (
     check_lacking_historical_data,
     ingest_data_from_api_to_bronze_every_2_h,
 )
-
-@provide_session
-def pause_dag(session=None):
-    dag_model = session.query(DagModel).filter(
-        DagModel.dag_id == "weather_ingestion_dag"
-    ).one()
-
-    dag_model.is_paused = True
-    session.commit()
-
      
 def check_historic_data_status(**context):
     result = check_lacking_historical_data()
     if result:  
-        context["ti"].xcom_push(key="missing_historical_data", value=result)
+    #    context["ti"].xcom_push(key="missing_historical_data", value=result)
         return "fetch_weather_data_task"
     else:
         return "trigger_finish_load"
 
 def fetch_weather_data(**context):
-    missing_data = context["ti"].xcom_pull(
-        task_ids="branching",
-        key="missing_historical_data",
-    )
-    ingest_data_from_api_to_bronze_every_2_h(*missing_data)
+    #_, year, month, day = context["ti"].xcom_pull(
+    #    task_ids="branching",
+    #    key="missing_historical_data",
+    #)
+    ingest_data_from_api_to_bronze_every_2_h()
 
 
 with DAG(
@@ -60,10 +49,11 @@ with DAG(
         task_id="trigger_finish_load",
     )
     
-    pause_initial_dag = PythonOperator(
-        task_id="pause_initial_dag",
-        python_callable=pause_dag,
+    trigger_silver_gold = TriggerDagRunOperator(
+        task_id="trigger_silver_gold",
+        trigger_dag_id="weather_transfromation_dag",
+        wait_for_completion=False,
     )
     
     branch >> fetch_weather_data_task
-    branch >> trigger_finish_load >> pause_initial_dag
+    branch >> trigger_finish_load >> trigger_silver_gold

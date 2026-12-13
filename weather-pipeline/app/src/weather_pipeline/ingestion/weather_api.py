@@ -1,4 +1,5 @@
 import requests
+from typing import Literal
 import json
 import gzip
 from pathlib import Path
@@ -6,40 +7,53 @@ from weather_pipeline.storage.db_control_table import new_batch_insert, set_stat
 from weather_pipeline.utility.get_paths import create_file_path
 from weather_pipeline.utility.transform_dates import transform_date
 from weather_pipeline.files_config.files_locations import SOURCE_LOCATION
-from weather_pipeline.utility.merge_files import merge_prev_folder
+from weather_pipeline.files_config.files_locations import (
+    HISTORICAL_WEATHER_URL, 
+    CURRENT_WEATHER_URL,
+    VARIABLES
+)
 
-HISTORICAL_WEATHER_URL = "https://archive-api.open-meteo.com/v1/archive"
+def fetch_weather(
+    cities:list[dict], 
+    year:int, 
+    month:int=None, 
+    day:int=None, 
+    source:Literal["historic", "actual"]="historic"
+) -> dict | list[dict]:
 
-VARIABLES = [
-    "temperature_2m",
-    "relative_humidity_2m",
-    "precipitation",
-    "wind_speed_10m",
-]
-
-def fetch_historical_weather(cities: list[dict], year:int, month:int=None, day:int=None,  source_model:str="era5") -> list[dict]:
+    urls = {
+        "historic": HISTORICAL_WEATHER_URL,
+        "actual": CURRENT_WEATHER_URL,
+    }
+    
     date_transformation = transform_date(year, month, day)
+
     params = {
-        "latitude": ",".join(city["latitude"] for city in cities),
-        "longitude": ",".join(city["longitude"] for city in cities),
-        "start_date": date_transformation['date_start_str'],
-        "end_date": date_transformation['date_end_str'],
+        "latitude": ",".join(str(city["latitude"]) for city in cities),
+        "longitude": ",".join(str(city["longitude"]) for city in cities),
+        "start_date": date_transformation["date_start_str"],
+        "end_date": date_transformation["date_end_str"],
         "hourly": ",".join(VARIABLES),
-        "models": source_model,
         "timezone": "GMT",
     }
+
+    if source == "actual":
+        params["forecast_days"] = 0
+
     for i in range(3):
         try:
             response = requests.get(
-                HISTORICAL_WEATHER_URL, 
+                urls[source],
                 params=params,
-                timeout = 50,
-                )
+                timeout=50,
+            )
             response.raise_for_status()
             return response.json()
+
         except requests.RequestException as e:
-            print(f"{i} TRY, Request failed: {e}. Retrying...")
-            continue
+            print(f"{i + 1} TRY, Request failed: {e}. Retrying...")
+
+    raise RuntimeError(f"Failed to fetch {source} weather after 3 attempts.")
 
 
 def save_json_gzip(data:list[dict], file_location:Path) -> bool:
