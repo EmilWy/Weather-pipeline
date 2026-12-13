@@ -15,7 +15,7 @@ from weather_pipeline.files_config.dates import (
 # 2026.12.01, ... -> turn on daily update from historical
 
 def check_lacking_historical_data()->tuple[int, int | None, int | None]:
-    bronze_dir_base = BRONZE_LOCATION['Path']
+    bronze_dir_base = BRONZE_LOCATION['path']
     
     for year in range(START_YEAR, END_OF_HISTORICAL_YEAR):
         bronze_dir = bronze_dir_base / f'year={year}'

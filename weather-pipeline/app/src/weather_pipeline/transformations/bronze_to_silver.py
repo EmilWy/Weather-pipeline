@@ -1,8 +1,7 @@
-from weather_pipeline.storage.db_control_table import get_bronze_files_to_transform_to_silver
 from weather_pipeline.files_config.files_locations import SILVER_LOCATION, BRONZE_LOCATION
 from pyspark.sql.types import StringType
 #import os
-#from pathlib import Path
+from pathlib import Path
 from pyspark.sql import (
     functions as F,
     Window,
@@ -32,8 +31,7 @@ def devide_tasks_based_on_file_sizes(unprocessed_files:list[tuple[Path]])->list[
     return workers
  """
 
-def read_files_from_bronze(spark: SparkSession) -> DataFrame:
-    bronze_files = get_bronze_files_to_transform_to_silver()
+def read_files_from_bronze(spark: SparkSession, bronze_files:list[tuple[Path]]) -> DataFrame:
 
     paths = [
         str(folder / BRONZE_LOCATION['file'])
@@ -106,22 +104,10 @@ def save_silver(spark: SparkSession, df: DataFrame) -> None:
         spark._jsc.hadoopConfiguration()
     )
 
-    # Ujednolicenie nazw kolumny czasu
-    if "timestamp_utc" not in df.columns:
-        if "timestamp_UTC" in df.columns:
-            df = df.withColumnRenamed(
-                "timestamp_UTC",
-                "timestamp_utc"
-            )
-        else:
-            raise ValueError(
-                "DataFrame must contain timestamp_utc or timestamp_UTC"
-            )
-
     df = (
         df
-        .withColumn("year", F.year("timestamp_utc"))
-        .withColumn("month", F.month("timestamp_utc"))
+        .withColumn("year", F.year("timestamp_UTC"))
+        .withColumn("month", F.month("timestamp_UTC"))
     )
 
     # Brak danych nie powinien nadpisywać istniejących danych
@@ -165,7 +151,7 @@ def save_silver(spark: SparkSession, df: DataFrame) -> None:
         Window
         .partitionBy(
             "city_id",
-            "timestamp_utc",
+            "timestamp_UTC",
             "model"
         )
         .orderBy(F.col("ingested_at").desc())

@@ -14,10 +14,12 @@ from weather_pipeline.storage.db_control_table import set_silver_status_as, get_
 def run_silver_pipeline():
 
     spark = create_spark_session()
-
+    
+    files = get_bronze_files_to_transform_to_silver()
+    if not files:
+        return
     try:
-        files = get_bronze_files_to_transform_to_silver()
-        bronze_df = read_files_from_bronze(spark)
+        bronze_df = read_files_from_bronze(spark, files)
         cities_df = read_dim_locations(spark)
         
         joined_fact_df = join_fact_with_dim_loc(bronze_df, cities_df)

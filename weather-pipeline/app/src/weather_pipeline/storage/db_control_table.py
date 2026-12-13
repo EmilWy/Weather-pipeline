@@ -139,7 +139,7 @@ def deactivate_whole_batch_based_on_folder_name(path:Path)->int:
             cursor.execute(query, (str(path), str(path),))
             return cursor.rowcount
         
-def get_bronze_files_to_transform_to_silver()->list[tuple[Path]]:
+def get_bronze_files_to_transform_to_silver()->list[tuple[Path]] | None:
     query = '''
     SELECT bronze_path
     FROM weather.control_table
@@ -151,7 +151,7 @@ def get_bronze_files_to_transform_to_silver()->list[tuple[Path]]:
         with conn.cursor() as cursor:
             cursor.execute(query=query)
             rows = cursor.fetchall()
-            return [Path(row[0]) for row in rows]
+            return [Path(row[0]) for row in rows] if rows else None
 
 def set_silver_status_as(paths: list[Path], status: Literal["PROCESSED", "FAILED"], error: str = None) -> int:
     if not paths:
