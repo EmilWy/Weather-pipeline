@@ -15,7 +15,18 @@ import pendulum
 # 2026.12.01, ... -> turn on daily update from historical
 
 def check_lacking_historical_data(dates:dict|None=None) ->  tuple[str, int, int | None, int | None]:
-
+    """_summary_
+    Args:
+        dates (dict | None, optional): pass over configurated dates, so they are not upaded every time
+    Returns:
+        tuple[str, int, int | None, int | None]: 
+    If a year is missing -> return year for ingestion non-inclusive the most recent
+    If a month is missing -> return month for ingestion non-inclusive the most recent
+    If a day is mossing -> return day for inegtion inclusive
+    
+    If (current date - 7 days) threshold is passed then change ingestion models 
+        from "historic" to "actual"
+    """
     if dates is None:
         dates = get_current_dates()
 
@@ -39,7 +50,7 @@ def check_lacking_historical_data(dates:dict|None=None) ->  tuple[str, int, int 
             print(f"We lack historic month {historical_year}-{month}")
             return ("historic", historical_year, month, None)
     
-    for day in range(1, historical_day + 1):
+    for day in range(1, historical_day):
         path = bronze_dir_base / f"year={historical_year}" / f"month={historical_month}" / f"day={day}"
         if not path.exists():
             print(f"We lack historic day {historical_year}-{historical_month}-{day}")
@@ -62,6 +73,16 @@ def check_lacking_historical_data(dates:dict|None=None) ->  tuple[str, int, int 
     return None
 
 def ingest_data_from_api_to_bronze(source:Literal["historic", "actual"], year:int, month:int=None, day:int=None)->None:
+    """_summary_
+    Args:
+        source (Literal[historic, actual]): what api source should be used
+        year (int): year to ingest
+        month (int, optional): month to ingest of specified year
+        day (int, optional): specific day to ingest, "month" cannot be None. Defaults to None.
+    1. Fetch data from source (use historic (up to 5 days in the past) or actual data)
+    2. Save raw data ingo gzip files
+    3. Upon succesfull ingestion - save data to parquet files into bronze layer using Pandas
+    """
     api_data = fetch_weather(
         load_cities_from_csv(CITIES_CSV_PATH), 
         year=year, 
@@ -84,19 +105,27 @@ def ingest_data_from_api_to_bronze(source:Literal["historic", "actual"], year:in
         print(f"FAILED ingestion from the source: {year}-{month or None}-{day or None}")
         
 def ingest_data_from_api_to_bronze_every_2_h():
+    """_summary_
+    Decide what data should be ingested to bronze,
+    1. If a year od data - do single ingestion of a whole year
+    2. If amount of data is smaller than a year - ingest all months and days
+    "result" = ("actual/historical", year, month, day)
+    """
+    
     dates = get_current_dates()
     result = check_lacking_historical_data(dates)
     
-    if result and result[3] is not None:
+    """ if result and result[3] is not None:
         while result and result[3] is not None:
             ingest_data_from_api_to_bronze(*result)
-            result = check_lacking_historical_data(dates)
-            
-    elif result and result[2] is not None:
+            result = check_lacking_historical_data(dates) """
+    
+    # Month will not be None until all months and all days within last month are ingested
+    if result and result[2] is not None:
         while result and result[2] is not None:
             ingest_data_from_api_to_bronze(*result)
             result = check_lacking_historical_data(dates)
-            
+    # Year
     else:
         ingest_data_from_api_to_bronze(*result)
         

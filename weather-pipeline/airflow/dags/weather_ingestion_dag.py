@@ -14,7 +14,7 @@ def check_historic_data_status(**context):
     #    context["ti"].xcom_push(key="missing_historical_data", value=result)
         return "fetch_weather_data_task"
     else:
-        return "trigger_finish_load"
+        return "no_new_data_sit_back"
 
 def fetch_weather_data(**context):
     #_, year, month, day = context["ti"].xcom_pull(
@@ -45,8 +45,8 @@ with DAG(
     python_callable=fetch_weather_data,
     )
     
-    trigger_finish_load = EmptyOperator(
-        task_id="trigger_finish_load",
+    no_new_data_sit_back = EmptyOperator(
+        task_id="no_new_data_sit_back",
     )
     
     trigger_silver_gold = TriggerDagRunOperator(
@@ -55,5 +55,5 @@ with DAG(
         wait_for_completion=False,
     )
     
-    branch >> fetch_weather_data_task
-    branch >> trigger_finish_load >> trigger_silver_gold
+    branch >> fetch_weather_data_task >> trigger_silver_gold
+    branch >>  no_new_data_sit_back

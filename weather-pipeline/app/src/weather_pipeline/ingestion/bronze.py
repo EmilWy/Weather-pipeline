@@ -41,11 +41,11 @@ def transform_historical_data(data:list[dict], year:int, month:int=None, day:int
 
         df["latitude"] = city["latitude"]
         df["longitude"] = city["longitude"]
+        df["city_id"] = city["city_id"]
         
         df["year"] = year
         df["source"] = "open_meteo"
         df["model"] = "era5"
-        df["hash"] = pd.util.hash_pandas_object(df, index=False).astype("int64")
         df["batch_id"] = f"load_{year}{month:02d}{day:02d}" if month and day else f"load_{year}{month:02d}" if month else f"load_{year}"
         df["ingested_at"] = pd.Timestamp.now(tz="UTC")
         
@@ -122,10 +122,10 @@ def process_historical_year(year:int)->None:
         
 def create_silver_dim_cities(data: list[dict]) -> None:
     silver_path = SILVER_LOCATION["path"] / SILVER_LOCATION["dim"] / SILVER_LOCATION["loc"]
-    silver_path.mkdir(parents=True, exist_ok=True)
     dim_locations_path = silver_path / "dim_locations.parquet"
 
     if not silver_path.exists():
+        silver_path.mkdir(parents=True, exist_ok=True)
         cities = load_cities_from_csv(CITIES_CSV_PATH)
         if len(data) != len(cities):
             raise ValueError(

@@ -1,4 +1,7 @@
 from pathlib import Path
+import os
+from dotenv import load_dotenv
+load_dotenv()
 # ---------------------------------------------------------------
 # Do NOT Change - START
 # ---------------------------------------------------------------
@@ -15,6 +18,15 @@ CURRENT_WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 # ---------------------------------------------------------------
 # Do NOT Change - END
 # ---------------------------------------------------------------
+
+JDBC_URL = (
+    "jdbc:postgresql://weather-database:5432/weather_database"
+)
+
+DB_CONN = {
+    "user": os.getenv("DB_USER"),
+    "password": os.getenv("DB_PASSWORD"),
+}
 
 CITIES_CSV_PATH = Path("files_config/Cities.csv")
 

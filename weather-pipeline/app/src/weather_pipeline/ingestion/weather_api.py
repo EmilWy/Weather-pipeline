@@ -6,8 +6,8 @@ from pathlib import Path
 from weather_pipeline.storage.db_control_table import new_batch_insert, set_status_by_source
 from weather_pipeline.utility.get_paths import create_file_path
 from weather_pipeline.utility.transform_dates import transform_date
-from weather_pipeline.files_config.files_locations import SOURCE_LOCATION
 from weather_pipeline.files_config.files_locations import (
+    SOURCE_LOCATION,
     HISTORICAL_WEATHER_URL, 
     CURRENT_WEATHER_URL,
     VARIABLES
@@ -48,7 +48,10 @@ def fetch_weather(
                 timeout=50,
             )
             response.raise_for_status()
-            return response.json()
+            return [
+                {**weather, "city_id": city["city_id"]}
+                for city, weather in zip(cities, response.json())
+            ]
 
         except requests.RequestException as e:
             print(f"{i + 1} TRY, Request failed: {e}. Retrying...")

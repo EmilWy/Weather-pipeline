@@ -7,7 +7,6 @@ CURRENT_MONTH = pendulum.now("Europe/Warsaw").month
 TIMEZONE = "Europe/Warsaw"
 START_YEAR = 2001
 
-
 def get_current_dates():
 
     current_date = pendulum.now(TIMEZONE)

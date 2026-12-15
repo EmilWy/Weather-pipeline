@@ -42,6 +42,10 @@ def read_files_from_bronze(spark: SparkSession, bronze_files:list[tuple[Path]]) 
 
     return spark.read.parquet(*paths)
 
+def save_tmp_silver_df(df:DataFrame)->None:
+    tmp_path = (SILVER_LOCATION["path"]/ "batches_tmp")
+    df.write.mode("overwrite").parquet(str(tmp_path))
+
 def read_dim_locations(spark: SparkSession) -> DataFrame:
     df = spark.read.parquet(str(SILVER_LOCATION["path"] / SILVER_LOCATION["dim"] / SILVER_LOCATION["loc"]))
     
@@ -52,6 +56,10 @@ def read_dim_locations(spark: SparkSession) -> DataFrame:
 
 def join_fact_with_dim_loc(df_fact:DataFrame, df_dim_loc:DataFrame) -> DataFrame:
     dim_locations = F.broadcast(df_dim_loc)
+    if "city_id" in df_fact.columns:
+        fact_weather = df_fact.drop("longitude", "latitude")
+        print("there is city_id already!!!")
+        return fact_weather
     fact_weather = (
         df_fact.alias("fact")
         .join(

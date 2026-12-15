@@ -1,4 +1,5 @@
 import pendulum
+import time
 from airflow import DAG
 from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
@@ -9,17 +10,18 @@ from weather_pipeline.gold.gold_pipeline import run_gold_pipeline
 
 def check_historic_data_status(**context):
     bronze_files = get_bronze_files_to_transform_to_silver()
-    print(bronze_files)
+    # print(bronze_files)
     if bronze_files is not None:
-        return "transforma_data_to_silver"
-    return "transforma_data_to_gold"
+        return "transforma_bronze_to_silver_then_gold"
+    return "transforma_whole_silver_to_gold"
 
-def transforma_data_to_silver(**context):
+def transforma_bronze_to_silver_then_gold(**context):
     run_silver_pipeline()
-
-def transforma_data_to_gold(**context):
+    time.sleep(10)
     run_gold_pipeline()
-    return "all_done"
+
+def transforma_whole_silver_to_gold(**context):
+    run_gold_pipeline()
 
 with DAG(
     dag_id="weather_transfromation_dag",
@@ -37,21 +39,20 @@ with DAG(
         python_callable=check_historic_data_status,
     )
     
-    transforma_data_to_silver = PythonOperator(
-        task_id="transforma_data_to_silver",
-        python_callable=transforma_data_to_silver,
+    transforma_bronze_to_silver_then_gold = PythonOperator(
+        task_id="transforma_bronze_to_silver_then_gold",
+        python_callable=transforma_bronze_to_silver_then_gold,
     )
     
-    transforma_data_to_gold = PythonOperator(
-        task_id="transforma_data_to_gold",
-        python_callable=transforma_data_to_gold,
+    transforma_whole_silver_to_gold = PythonOperator(
+        task_id="transforma_whole_silver_to_gold",
+        python_callable=transforma_whole_silver_to_gold,
     )
     
     all_done = EmptyOperator(
         task_id="all_done",
     )
     
-    
-    branch >> transforma_data_to_silver
-    branch >> transforma_data_to_gold >> all_done 
+    branch >> transforma_bronze_to_silver_then_gold
+    branch >> transforma_whole_silver_to_gold >> all_done 
     

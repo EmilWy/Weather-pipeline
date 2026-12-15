@@ -1,4 +1,5 @@
-from pyspark.sql import functions as F
+from pyspark.sql import functions as F, SparkSession, DataFrame
+from weather_pipeline.files_config.files_locations import SILVER_LOCATION
 
 def build_daily_weather(df):
     daily_df = (
@@ -56,3 +57,11 @@ def build_monthly_weather(df):
         #.orderBy(F.col("city_id").asc(), F.col("year").asc(), F.col("month").asc())
     )
     return monthly_df
+
+def read_tmp_silver_df(spark:SparkSession)->DataFrame|None:
+    tmp_path = SILVER_LOCATION["path"] / "batches_tmp"
+
+    if not tmp_path.exists():
+        return None
+
+    return spark.read.parquet(str(tmp_path))
