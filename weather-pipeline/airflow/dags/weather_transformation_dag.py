@@ -17,7 +17,6 @@ def check_historic_data_status(**context):
 
 def transforma_bronze_to_silver_then_gold(**context):
     run_silver_pipeline()
-    time.sleep(10)
     run_gold_pipeline()
 
 def transforma_whole_silver_to_gold(**context):
