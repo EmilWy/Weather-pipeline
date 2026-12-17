@@ -26,3 +26,18 @@ def write_to_staging(df: DataFrame, jdbc_url: str, db_properties: dict, staging_
     )
 
     return load_id
+
+def write_without_staging(df:DataFrame, jdbc_url: str, db_properties: dict, table: str)->None:
+    (
+        df
+        .write
+        .format("jdbc")
+        .option("url", jdbc_url)
+        .option("dbtable", table)
+        .option("user", db_properties["user"])
+        .option("password", db_properties["password"])
+        .option("driver", "org.postgresql.Driver")
+        .option("batchsize", "5000")
+        .mode("overwrite")
+        .save()
+    )

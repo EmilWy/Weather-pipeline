@@ -4,8 +4,7 @@ from airflow import DAG
 from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
 from weather_pipeline.storage.db_control_table import get_bronze_files_to_transform_to_silver
-from weather_pipeline.transformations.silver_pipeline import run_silver_pipeline
-from weather_pipeline.gold.gold_pipeline import run_gold_pipeline
+from weather_pipeline.transformations.transformation_pipeline import run_weather_pipeline
 
 
 def check_historic_data_status(**context):
@@ -13,14 +12,10 @@ def check_historic_data_status(**context):
     # print(bronze_files)
     if bronze_files is not None:
         return "transforma_bronze_to_silver_then_gold"
-    return "transforma_whole_silver_to_gold"
+    return "all_done"
 
 def transforma_bronze_to_silver_then_gold(**context):
-    run_silver_pipeline()
-    run_gold_pipeline()
-
-def transforma_whole_silver_to_gold(**context):
-    run_gold_pipeline()
+    run_weather_pipeline()
 
 with DAG(
     dag_id="weather_transfromation_dag",
@@ -43,15 +38,15 @@ with DAG(
         python_callable=transforma_bronze_to_silver_then_gold,
     )
     
-    transforma_whole_silver_to_gold = PythonOperator(
+    """ transforma_whole_silver_to_gold = PythonOperator(
         task_id="transforma_whole_silver_to_gold",
         python_callable=transforma_whole_silver_to_gold,
-    )
+    ) """
     
     all_done = EmptyOperator(
         task_id="all_done",
     )
     
     branch >> transforma_bronze_to_silver_then_gold
-    branch >> transforma_whole_silver_to_gold >> all_done 
+    branch >> all_done 
     

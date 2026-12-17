@@ -1,5 +1,20 @@
 from pyspark.sql import functions as F, SparkSession, DataFrame
 from weather_pipeline.files_config.files_locations import SILVER_LOCATION
+from weather_pipeline.storage.gold_table import check_if_city_table_empty
+
+def build_dim_cities(spark: SparkSession):
+    if check_if_city_table_empty():
+        file_loc = (
+            SILVER_LOCATION["path"] / 
+            SILVER_LOCATION['dim'] / 
+            SILVER_LOCATION['loc'] /
+            f'{SILVER_LOCATION["dim"]}_{SILVER_LOCATION["loc"]}{SILVER_LOCATION["file"]}'
+        )
+        if file_loc.exists():
+            city_df = spark.read.parquet(str(file_loc))
+            city_df = city_df.drop("actual_latitude", "actual_longitude")
+            return city_df
+    return None
 
 def build_daily_weather(df):
     daily_df = (
