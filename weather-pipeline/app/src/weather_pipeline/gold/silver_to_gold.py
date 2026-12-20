@@ -20,7 +20,7 @@ def build_daily_weather(df):
     daily_df = (
         df
         .groupBy(
-            "city_id",
+            "city",
             F.to_date("timestamp_UTC").alias("date")
         )
         .agg(
@@ -48,7 +48,7 @@ def build_monthly_weather(df):
     monthly_df = (
         df
         .groupBy(
-            "city_id",
+            "city",
             F.year(F.col("timestamp_UTC")).alias("year"),
             F.month(F.col("timestamp_UTC")).alias("month")
         )

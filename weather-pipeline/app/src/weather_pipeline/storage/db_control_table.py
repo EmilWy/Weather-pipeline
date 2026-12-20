@@ -39,6 +39,19 @@ def insert_bronze_path(source_path:str, bronze_path:str)->int:
             return cursor.rowcount 
     
 
+def check_latest_ingestion():
+    query = '''
+    SELECT end_date
+    FROM weather.control_table
+    ORDER BY end_date DESC
+    LIMIT 1
+    '''
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(query=query)
+            result = cursor.fetchone()
+            return result[0] if result else None
+
 def set_status_by_bronze(bronze_path: str, result: Literal['PROCESSED', 'FAILED'])->int:
     query = """
         UPDATE weather.control_table

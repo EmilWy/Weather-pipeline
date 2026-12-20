@@ -1,7 +1,7 @@
 CREATE SCHEMA IF NOT EXISTS gold;
 
 CREATE TABLE IF NOT EXISTS gold.fact_weather_monthly (
-    city_id VARCHAR(50) NOT NULL,
+    city VARCHAR(50) NOT NULL,
     year SMALLINT NOT NULL,
     month SMALLINT NOT NULL,
 

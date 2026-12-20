@@ -3,7 +3,7 @@ import pendulum
 from airflow import DAG
 from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
-from weather_pipeline.ingestion.ingest_data import (
+from weather_pipeline.ingestion.ingest_data_v1 import (
     check_lacking_historical_data,
     ingest_data_from_api_to_bronze_every_2_h,
 )

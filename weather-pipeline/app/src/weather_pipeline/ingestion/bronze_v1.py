@@ -1,23 +1,21 @@
 import gzip
+import pendulum
 import json
 from pathlib import Path
 import pandas as pd
 from weather_pipeline.storage.db_control_table import set_status_by_source, insert_bronze_path
-from weather_pipeline.utility.get_paths import create_file_path
 from weather_pipeline.utility.get_cities import load_cities_from_csv
 from weather_pipeline.files_config.files_locations import (
-    SOURCE_LOCATION, 
     BRONZE_LOCATION, 
     SILVER_LOCATION,
     CITIES_CSV_PATH
 )
 
-def load_historical_data(year:int, month:int=None, day:int=None)->tuple[Path, list[dict]]:
-    file_location = create_file_path(SOURCE_LOCATION["path"], SOURCE_LOCATION["file"], year, month, day)
+def load_historical_data(file_location:Path)->tuple[Path, list[dict]]:
     with gzip.open(file_location, "rt", encoding="utf-8") as file:
         return json.load(file)
 
-def transform_historical_data(data:list[dict], year:int, month:int=None, day:int=None)->pd.DataFrame:
+def transform_historical_data(data:list[dict], start:pendulum.Date, end:pendulum.Date)->pd.DataFrame:
     if data is None:
         return
     create_silver_dim_cities(data=data)
@@ -43,10 +41,9 @@ def transform_historical_data(data:list[dict], year:int, month:int=None, day:int
         df["longitude"] = city["longitude"]
         df["city_id"] = city["city_id"]
         
-        df["year"] = year
         df["source"] = "open_meteo"
         df["model"] = "era5"
-        df["batch_id"] = f"load_{year}{month:02d}{day:02d}" if month and day else f"load_{year}{month:02d}" if month else f"load_{year}"
+        df["batch_id"] = f"load_{start}_{end}"
         df["ingested_at"] = pd.Timestamp.now(tz="UTC")
         
         frames.append(df)
@@ -69,47 +66,27 @@ def save_df_parquet(data:pd.DataFrame, file_location:Path)->bool:
         return False
     
     
-def save_bronze_table(df:pd.DataFrame, year:int, month:int=None, day:int=None)->None:
-    """ if day is not None:
-        if day == 1:
-            result = merge_prev_folder("bronze", year, month)
-        if month == 1 and day == 1:
-            result = merge_prev_folder("bronze", year)
-        if result:
-            save_bronze_table(*result) """
-            
-    source_file_location = create_file_path(
-        SOURCE_LOCATION["path"], 
-        SOURCE_LOCATION["file"], 
-        year, 
-        month, 
-        day,
-    ) 
-    bronze_file_location = create_file_path(
-        BRONZE_LOCATION["path"], 
-        BRONZE_LOCATION["file"], 
-        year, 
-        month, 
-        day,
-    )
+def save_bronze_table(df:pd.DataFrame, source_file:Path)->None:
+    bronze_file_location = BRONZE_LOCATION["path"] / f"ingested_at_{pendulum.now().format('YYYYMMDD_HHmmss')}" / BRONZE_LOCATION["file"]
+    
     is_sucess = save_df_parquet(df, bronze_file_location)
     if is_sucess == True:
         insert_bronze_path(
-            source_path=source_file_location.parent, 
+            source_path=source_file.parent, 
             bronze_path=bronze_file_location.parent
         )
         set_status_by_source(
-            source_path=source_file_location.parent, 
+            source_path=source_file.parent, 
             result='PROCESSED',
         )
     else:
         set_status_by_source(
-            source_path=source_file_location.parent, 
+            source_path=source_file.parent, 
             result='FAILED',
         )
     
 
-def process_historical_year(year:int)->None:
+""" def process_historical_year(year:int)->None:
     print(f"Starting to load year: {year}")
     
     data = load_historical_data(year)
@@ -118,7 +95,7 @@ def process_historical_year(year:int)->None:
         save_bronze_table(df, year)
         print(f"Finished loading year: {year}")
     else:
-        print(f"FAILITURE while loading year: {year}")
+        print(f"FAILITURE while loading year: {year}") """
         
 def create_silver_dim_cities(data: list[dict]) -> None:
     silver_path = SILVER_LOCATION["path"] / SILVER_LOCATION["dim"] / SILVER_LOCATION["loc"]
@@ -163,7 +140,6 @@ def create_silver_dim_cities(data: list[dict]) -> None:
 
 if __name__ == "__main__":
     YEAR = 2001
-    process_historical_year(YEAR)
     # docker compose run --rm python-app python -c "import pyarrow.parquet as pq; 
     # print(pq.read_table(
         # 'data/bronze/weather/year=2025/weather.parquet'

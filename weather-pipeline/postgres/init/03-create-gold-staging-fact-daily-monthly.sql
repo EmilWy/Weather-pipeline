@@ -3,7 +3,7 @@ CREATE SCHEMA IF NOT EXISTS staging;
 CREATE TABLE IF NOT EXISTS staging.stg_weather_daily (
     load_id VARCHAR(50) NOT NULL,
     
-    city_id VARCHAR(50) NOT NULL,
+    city VARCHAR(50) NOT NULL,
     date DATE NOT NULL,
 
     temperature_avg FLOAT,
@@ -32,7 +32,7 @@ ON staging.stg_weather_daily(load_id);
 CREATE TABLE IF NOT EXISTS staging.stg_weather_monthly (
     load_id VARCHAR(50) NOT NULL,
 
-    city_id VARCHAR(50) NOT NULL,
+    city VARCHAR(50) NOT NULL,
     year SMALLINT NOT NULL,
     month SMALLINT NOT NULL,
 

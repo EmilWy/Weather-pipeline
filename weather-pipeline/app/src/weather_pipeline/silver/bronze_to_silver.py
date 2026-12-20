@@ -55,32 +55,22 @@ def read_dim_locations(spark: SparkSession) -> DataFrame:
     return df
 
 def join_fact_with_dim_loc(df_fact:DataFrame, df_dim_loc:DataFrame) -> DataFrame:
-    # Func for deletion
     dim_locations = F.broadcast(df_dim_loc)
-    if "city_id" in df_fact.columns:
-        fact_weather = df_fact.drop("longitude", "latitude")
-        return fact_weather
+    
     fact_weather = (
         df_fact.alias("fact")
         .join(
             dim_locations.alias("dim"),
-            (
-                (F.col("fact.latitude") == F.col("dim.actual_latitude")) &
-                (F.col("fact.longitude") == F.col("dim.actual_longitude"))
-            ),
+            F.col("fact.city_id") == F.col("dim.city_id"),
             how="left"
         )
         .select(
             "fact.*",
-            F.col("dim.city_id")
+            F.col("dim.city")
         )
         .drop("longitude", "latitude")
     )
     return fact_weather
-
-def drop_lat_and_long(df:DataFrame)->DataFrame:
-    df_no_l_l = df.drop("longitude", "latitude")
-    return df_no_l_l
 
 def transform_bronze_to_silver(df):
     df_fact = (

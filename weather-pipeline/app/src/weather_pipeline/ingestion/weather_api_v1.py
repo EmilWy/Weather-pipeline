@@ -1,11 +1,10 @@
 import requests
 from typing import Literal
 import json
+import pendulum
 import gzip
 from pathlib import Path
 from weather_pipeline.storage.db_control_table import new_batch_insert, set_status_by_source
-from weather_pipeline.utility.get_paths import create_file_path
-from weather_pipeline.utility.transform_dates import transform_date
 from weather_pipeline.files_config.files_locations import (
     SOURCE_LOCATION,
     HISTORICAL_WEATHER_URL, 
@@ -15,9 +14,8 @@ from weather_pipeline.files_config.files_locations import (
 
 def fetch_weather(
     cities:list[dict], 
-    year:int, 
-    month:int=None, 
-    day:int=None, 
+    start:pendulum.Date,
+    end:pendulum.Date,
     source:Literal["historic", "actual"]="historic"
 ) -> dict | list[dict]:
 
@@ -25,14 +23,12 @@ def fetch_weather(
         "historic": HISTORICAL_WEATHER_URL,
         "actual": CURRENT_WEATHER_URL,
     }
-    
-    date_transformation = transform_date(year, month, day)
 
     params = {
         "latitude": ",".join(str(city["latitude"]) for city in cities),
         "longitude": ",".join(str(city["longitude"]) for city in cities),
-        "start_date": date_transformation["date_start_str"],
-        "end_date": date_transformation["date_end_str"],
+        "start_date": start.to_date_string(),
+        "end_date": end.to_date_string(),
         "hourly": ",".join(VARIABLES),
         "timezone": "GMT",
     }
@@ -73,44 +69,31 @@ def save_json_gzip(data:list[dict], file_location:Path) -> bool:
             return False
         return True
 
-def register_weather_batch(year: int,  month: int = None, day: int = None, folder: Path = None):
-    dates = transform_date(year, month, day)
+def register_weather_batch(start:pendulum.Date, end:pendulum.Date, folder: Path = None):
 
     return new_batch_insert(
-        dates["date_start_datetime_UTC"],
-        dates["date_end_datetime_UTC"],
+        start,
+        end,
         folder,
     )
 
-def save_historical_weather_to_file(data: list[dict], year: int, month: int = None,  day: int = None) -> None:
-    """ if day is not None:
-        if day == 1:
-            result = merge_prev_folder("open_meteo", year, month)
-            if month == 1:
-                result = merge_prev_folder("open_meteo", year)
-        if result:
-            save_historical_weather_to_file(*result)
- """
-    source_file_location = create_file_path(
-        SOURCE_LOCATION["path"], 
-        SOURCE_LOCATION["file"], 
-        year, 
-        month, 
-        day,
-    )
+def save_historical_weather_to_file(data:list[dict], start:pendulum.Date, end:pendulum.Date) -> Path:
+
+    source_file_location = SOURCE_LOCATION["path"]/ f"ingested_at_{pendulum.now().format('YYYYMMDD_HHmmss')}" /SOURCE_LOCATION["file"]
     is_sucess = save_json_gzip(data, source_file_location)
-    register_weather_batch(year, month, day, source_file_location.parent)
+    
+    register_weather_batch(start, end, source_file_location.parent)
     if is_sucess:
         set_status_by_source(
             source_path=source_file_location.parent, 
             result='PROCESSING',
         )
-        return True
+        return source_file_location
     else:
         set_status_by_source(
             source_path=source_file_location.parent, 
             result='FAILED',
         )
-        return False
+    return None
 
     

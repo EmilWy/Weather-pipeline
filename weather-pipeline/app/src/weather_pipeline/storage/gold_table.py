@@ -4,7 +4,7 @@ def publish_daily_to_gold(cursor, load_id: str):
     cursor.execute(
         """
         INSERT INTO gold.fact_weather_daily (
-            city_id,
+            city,
             date,
             temperature_avg,
             temperature_min,
@@ -19,7 +19,7 @@ def publish_daily_to_gold(cursor, load_id: str):
             sample_count
         )
         SELECT
-            city_id,
+            city,
             date,
             temperature_avg,
             temperature_min,
@@ -35,7 +35,7 @@ def publish_daily_to_gold(cursor, load_id: str):
         FROM staging.stg_weather_daily
         WHERE load_id = %s
 
-        ON CONFLICT (city_id, date)
+        ON CONFLICT (city, date)
         DO UPDATE SET
             temperature_avg = EXCLUDED.temperature_avg,
             temperature_min = EXCLUDED.temperature_min,
@@ -65,7 +65,7 @@ def publish_monthly_to_gold(cursor, load_id: str):
     cursor.execute(
         """
         INSERT INTO gold.fact_weather_monthly (
-            city_id,
+            city,
             year,
             month,
             temperature_avg,
@@ -81,7 +81,7 @@ def publish_monthly_to_gold(cursor, load_id: str):
             sample_count
         )
         SELECT
-            city_id,
+            city,
             year,
             month,
             temperature_avg,
@@ -98,7 +98,7 @@ def publish_monthly_to_gold(cursor, load_id: str):
         FROM staging.stg_weather_monthly
         WHERE load_id = %s
 
-        ON CONFLICT (city_id, year, month)
+        ON CONFLICT (city, year, month)
         DO UPDATE SET
             temperature_avg = EXCLUDED.temperature_avg,
             temperature_min = EXCLUDED.temperature_min,

@@ -1,7 +1,7 @@
 CREATE SCHEMA IF NOT EXISTS gold;
 
 CREATE TABLE IF NOT EXISTS gold.fact_weather_daily (
-    city_id VARCHAR(50) NOT NULL,
+    city VARCHAR(50) NOT NULL,
     date DATE NOT NULL,
 
     temperature_avg FLOAT,
