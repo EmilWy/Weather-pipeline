@@ -1,15 +1,21 @@
 import gzip
-import pendulum
 import json
 from pathlib import Path
+
 import pandas as pd
-from weather_pipeline.storage.db_control_table import set_status_by_source, insert_bronze_path
-from weather_pipeline.utility.get_cities import load_cities_from_csv
+import pendulum
+
 from weather_pipeline.files_config.files_locations import (
-    BRONZE_LOCATION, 
+    BRONZE_LOCATION,
+    CITIES_CSV_PATH,
     SILVER_LOCATION,
-    CITIES_CSV_PATH
 )
+from weather_pipeline.storage.db_control_table import (
+    insert_bronze_path,
+    set_status_by_source,
+)
+from weather_pipeline.utility.get_cities import load_cities_from_csv
+
 
 def load_historical_data(file_location:Path)->tuple[Path, list[dict]]:
     with gzip.open(file_location, "rt", encoding="utf-8") as file:

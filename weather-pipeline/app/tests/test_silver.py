@@ -1,9 +1,8 @@
 
-import pytest
 from datetime import datetime
 
+import pytest
 from pyspark.sql import SparkSession
-
 from weather_pipeline.transformations import bronze_to_silver
 
 
@@ -74,7 +73,7 @@ def test_read_files_from_bronze_no_files(spark, monkeypatch):
     monkeypatch.setattr(
         bronze_to_silver,
         "get_bronze_files_to_transform_to_silver",
-        lambda: []
+        list
     )
 
     with pytest.raises(
@@ -246,10 +245,10 @@ def test_transform_bronze_to_silver(spark):
 
     rows = result.collect()
 
-    gfs_city_1 = [
+    gfs_city_1 = next(
         row for row in rows
         if row.city_id == 1 and row.model == "GFS"
-    ][0]
+    )
 
     # Zachowujemy najnowszy rekord
     assert gfs_city_1.temperature == 8.0

@@ -1,5 +1,6 @@
 import csv
 
+
 def load_cities_from_csv(file_path: str) -> list[dict]:
     with open(file_path, mode="r", encoding="utf-8") as csvfile:
         data = csv.DictReader(csvfile)

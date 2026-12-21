@@ -1,12 +1,12 @@
-from weather_pipeline.files_config.files_locations import SILVER_LOCATION, BRONZE_LOCATION
-from pyspark.sql.types import StringType
 #import os
 from pathlib import Path
-from pyspark.sql import (
-    functions as F,
-    Window,
-    SparkSession,
-    DataFrame
+
+from pyspark.sql import DataFrame, SparkSession, Window
+from pyspark.sql import functions as F
+from pyspark.sql.types import StringType
+from weather_pipeline.files_config.files_locations import (
+    BRONZE_LOCATION,
+    SILVER_LOCATION,
 )
 
 """ def get_files_sizes(files:list[Path])->list[tuple[float, Path]]:

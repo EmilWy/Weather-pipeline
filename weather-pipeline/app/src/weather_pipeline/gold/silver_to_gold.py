@@ -1,6 +1,8 @@
-from pyspark.sql import functions as F, SparkSession, DataFrame
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import functions as F
 from weather_pipeline.files_config.files_locations import SILVER_LOCATION
 from weather_pipeline.storage.gold_table import check_if_city_table_empty
+
 
 def build_dim_cities(spark: SparkSession):
     if check_if_city_table_empty():

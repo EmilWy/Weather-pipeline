@@ -1,14 +1,18 @@
-from pathlib import Path
-from typing import Literal
+import calendar
 import gzip
 import json
+import shutil
+from pathlib import Path
+from typing import Literal
+
 import pandas as pd
 import weather_pipeline.files_config.files_locations as wp_loc
-from weather_pipeline.storage.db_control_table import deactivate_whole_batch_based_on_folder_name
-import calendar
-import shutil
+from weather_pipeline.storage.db_control_table import (
+    deactivate_whole_batch_based_on_folder_name,
+)
 
-def get_previous_files(year: int, base_path: Path, filename: str, month: int = None) -> tuple[list[Path], int, int | None]:
+
+def get_previous_files(year: int, base_path: Path, filename: str, month: int | None = None) -> tuple[list[Path], int, int | None]:
     previous_month = None
 
     if month is None:
@@ -81,7 +85,7 @@ def merge_parquet_files(files: list[Path]) -> pd.DataFrame:
     ]
     return pd.concat(frames, ignore_index=True)
 
-def merge_prev_folder(source: Literal['open_meteo', 'bronze'], year:int, month:int=None):
+def merge_prev_folder(source: Literal['open_meteo', 'bronze'], year:int, month:int | None=None):
     sources = {
         "open_meteo": {
             "base_path": wp_loc.SOURCE_LOCATION['Path'],

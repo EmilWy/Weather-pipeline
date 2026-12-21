@@ -1,13 +1,15 @@
-from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 import pendulum
-from airflow import DAG
-from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
-from weather_pipeline.ingestion.ingest_data_v1 import (
+from airflow.operators.python import BranchPythonOperator, PythonOperator
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
+from weather_pipeline.ingestion.ingest_data import (
     check_lacking_historical_data,
     ingest_data_from_api_to_bronze_every_2_h,
 )
-     
+
+from airflow import DAG
+
+
 def check_historic_data_status(**context):
     result = check_lacking_historical_data()
     if result:  

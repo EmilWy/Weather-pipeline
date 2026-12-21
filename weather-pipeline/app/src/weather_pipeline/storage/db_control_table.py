@@ -1,8 +1,11 @@
-from dotenv import load_dotenv
-from typing import Literal
 from pathlib import Path
+from typing import Literal
+
+from dotenv import load_dotenv
+
 load_dotenv()
 from weather_pipeline.storage.db import get_connection
+
 
 def new_batch_insert(s_date:str, e_date:str, folder_l:str)->int:
     query = '''
@@ -32,11 +35,10 @@ def insert_bronze_path(source_path:str, bronze_path:str)->int:
         SET bronze_path = %s
         WHERE source_path = %s
     '''
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            source, bronze = str(source_path), str(bronze_path)
-            cursor.execute(query, (bronze, source))
-            return cursor.rowcount 
+    with get_connection() as conn, conn.cursor() as cursor:
+        source, bronze = str(source_path), str(bronze_path)
+        cursor.execute(query, (bronze, source))
+        return cursor.rowcount 
     
 
 def check_latest_ingestion():
@@ -46,11 +48,10 @@ def check_latest_ingestion():
     ORDER BY end_date DESC
     LIMIT 1
     '''
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query=query)
-            result = cursor.fetchone()
-            return result[0] if result else None
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query=query)
+        result = cursor.fetchone()
+        return result[0] if result else None
 
 def set_status_by_bronze(bronze_path: str, result: Literal['PROCESSED', 'FAILED'])->int:
     query = """
@@ -59,11 +60,10 @@ def set_status_by_bronze(bronze_path: str, result: Literal['PROCESSED', 'FAILED'
         WHERE bronze_path = %s
     """
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            folder_str = str(bronze_path)
-            cursor.execute(query, (result, folder_str))
-            return cursor.rowcount
+    with get_connection() as conn, conn.cursor() as cursor:
+        folder_str = str(bronze_path)
+        cursor.execute(query, (result, folder_str))
+        return cursor.rowcount
 
 def set_status_by_source(source_path: str, result: Literal['PROCESSING', 'PROCESSED', 'FAILED'])->int:
     query = """
@@ -72,11 +72,10 @@ def set_status_by_source(source_path: str, result: Literal['PROCESSING', 'PROCES
         WHERE source_path = %s
     """
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            folder_str = str(source_path)
-            cursor.execute(query, (result, folder_str))
-            return cursor.rowcount
+    with get_connection() as conn, conn.cursor() as cursor:
+        folder_str = str(source_path)
+        cursor.execute(query, (result, folder_str))
+        return cursor.rowcount
 
 def delete_batch(batch: int)->int:
     query = """
@@ -84,10 +83,9 @@ def delete_batch(batch: int)->int:
         WHERE batch_id = %s;
     """
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query, (batch,))
-            return cursor.rowcount
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query, (batch,))
+        return cursor.rowcount
     
 def deactivate_batch(batch:str)->int:
     query = '''
@@ -95,12 +93,11 @@ def deactivate_batch(batch:str)->int:
         SET is_active = False
         WHERE batch_id = %s
     '''
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query, (batch,))
-            return cursor.rowcount
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query, (batch,))
+        return cursor.rowcount
 
-def days_months_for_merge(year:int, month:int=None)->list[tuple[any, ...]]:
+def days_months_for_merge(year:int, month:int | None=None)->list[tuple[any, ...]]:
     merge_by = 'month' if month is not None else 'year'
     date_for_merge = f'{year}'+(f'-{month}-01' if month else '-01-01')
     query = '''
@@ -108,13 +105,12 @@ def days_months_for_merge(year:int, month:int=None)->list[tuple[any, ...]]:
     FROM weather.control_table
     WHERE DATE_TRUNC(%s, start_date) = %s
     '''
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                query,
-                (merge_by, (date_for_merge,))
-            )
-            return cursor.fetchall()
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(
+            query,
+            (merge_by, (date_for_merge,))
+        )
+        return cursor.fetchall()
     
 def get_bronze_status(batch:int)->str:
     query = """
@@ -122,11 +118,10 @@ def get_bronze_status(batch:int)->str:
         FROM weather.control_table
         WHERE batch_id = %s
     """
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query, (batch,))
-            result = cursor.fetchone()
-            return result[0] if result else None
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query, (batch,))
+        result = cursor.fetchone()
+        return result[0] if result else None
     
 def get_is_active(batch:int)->bool:
     query = """
@@ -134,11 +129,10 @@ def get_is_active(batch:int)->bool:
         FROM weather.control_table
         WHERE batch_id = %s
     """
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query, (batch,))
-            result = cursor.fetchone()
-            return result[0] if result else None
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query, (batch,))
+        result = cursor.fetchone()
+        return result[0] if result else None
 
 def deactivate_whole_batch_based_on_folder_name(path:Path)->int:
     query = '''
@@ -147,10 +141,9 @@ def deactivate_whole_batch_based_on_folder_name(path:Path)->int:
         WHERE source_path LIKE CONCAT(%s,'%%') OR
         bronze_path LIKE CONCAT(%s,'%%')
     '''
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query, (str(path), str(path),))
-            return cursor.rowcount
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query, (str(path), str(path),))
+        return cursor.rowcount
         
 def get_bronze_files_to_transform_to_silver()->list[tuple[Path]] | None:
     query = '''
@@ -160,13 +153,12 @@ def get_bronze_files_to_transform_to_silver()->list[tuple[Path]] | None:
     AND silver_status = 'PENDING'
     AND is_active = true
     '''
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query=query)
-            rows = cursor.fetchall()
-            return [Path(row[0]) for row in rows] if rows else None
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query=query)
+        rows = cursor.fetchall()
+        return [Path(row[0]) for row in rows] if rows else None
 
-def set_silver_status_as(paths: list[Path], status: Literal["PROCESSED", "FAILED"], error: str = None) -> int:
+def set_silver_status_as(paths: list[Path], status: Literal["PROCESSED", "FAILED"], error: str | None = None) -> int:
     if not paths:
         return 0
     placeholders = ", ".join(["%s"] * len(paths))
@@ -185,7 +177,6 @@ def set_silver_status_as(paths: list[Path], status: Literal["PROCESSED", "FAILED
 
     params = (status, error, status, *[str(path) for path in paths])
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query, params)
-            return cursor.rowcount
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query, params)
+        return cursor.rowcount

@@ -1,18 +1,24 @@
-from weather_pipeline.gold.staging import write_to_staging, write_without_staging
-from weather_pipeline.storage.db import get_connection
-from weather_pipeline.files_config.files_locations import SILVER_LOCATION, JDBC_URL, DB_CONN
+import shutil
+
+from pyspark .sql import SparkSession
+from weather_pipeline.files_config.files_locations import (
+    DB_CONN,
+    JDBC_URL,
+    SILVER_LOCATION,
+)
 from weather_pipeline.gold.silver_to_gold import (
     build_daily_weather,
+    build_dim_cities,
     build_monthly_weather,
     read_tmp_silver_df,
-    build_dim_cities,
 )
+from weather_pipeline.gold.staging import write_to_staging, write_without_staging
+from weather_pipeline.storage.db import get_connection
 from weather_pipeline.storage.gold_table import (
     publish_daily_to_gold,
-    publish_monthly_to_gold
+    publish_monthly_to_gold,
 )
-import shutil
-from pyspark .sql import SparkSession
+
 
 def run_gold_pipeline(spark:SparkSession) -> None:
     #spark = create_spark_session()
@@ -55,10 +61,9 @@ def run_gold_pipeline(spark:SparkSession) -> None:
             "staging.stg_weather_monthly"
         )
 
-        with get_connection() as conn:
-            with conn.cursor() as cursor:
-                publish_daily_to_gold(cursor, daily_load_id)
-                publish_monthly_to_gold(cursor, monthly_load_id)
+        with get_connection() as conn, conn.cursor() as cursor:
+            publish_daily_to_gold(cursor, daily_load_id)
+            publish_monthly_to_gold(cursor, monthly_load_id)
 
         success = True
 

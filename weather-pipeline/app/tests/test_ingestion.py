@@ -1,13 +1,12 @@
-import pytest
-import json
 import gzip
-import pandas as pd
-
+import json
 from pathlib import Path
 from unittest.mock import Mock
 
-import weather_pipeline.ingestion.bronze as wp_bronze
+import pandas as pd
+import pytest
 import weather_pipeline.files_config.files_locations as wp_path_config
+import weather_pipeline.ingestion.bronze as wp_bronze
 
 
 @pytest.fixture

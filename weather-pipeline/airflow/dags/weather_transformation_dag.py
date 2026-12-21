@@ -1,10 +1,15 @@
+
 import pendulum
-import time
-from airflow import DAG
-from airflow.operators.python import PythonOperator, BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
-from weather_pipeline.storage.db_control_table import get_bronze_files_to_transform_to_silver
-from weather_pipeline.transformations.transformation_pipeline import run_weather_pipeline
+from airflow.operators.python import BranchPythonOperator, PythonOperator
+from weather_pipeline.storage.db_control_table import (
+    get_bronze_files_to_transform_to_silver,
+)
+from weather_pipeline.transformations.transformation_pipeline import (
+    run_weather_pipeline,
+)
+
+from airflow import DAG
 
 
 def check_historic_data_status(**context):

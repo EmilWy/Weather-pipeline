@@ -1,14 +1,23 @@
-from weather_pipeline.ingestion.weather_api_v1 import fetch_weather, save_historical_weather_to_file
-from weather_pipeline.files_config.files_locations import CITIES_CSV_PATH
-from weather_pipeline.utility.get_cities import load_cities_from_csv
-from weather_pipeline.ingestion.bronze_v1 import load_historical_data, transform_historical_data, save_bronze_table
+from typing import Literal
+
+import pendulum
+
 from weather_pipeline.files_config.dates import (
     START_YEAR,
     get_current_dates,
 )
+from weather_pipeline.files_config.files_locations import CITIES_CSV_PATH
+from weather_pipeline.ingestion.bronze import (
+    load_historical_data,
+    save_bronze_table,
+    transform_historical_data,
+)
+from weather_pipeline.ingestion.weather_api import (
+    fetch_weather,
+    save_historical_weather_to_file,
+)
 from weather_pipeline.storage.db_control_table import check_latest_ingestion
-from typing import Literal
-import pendulum
+from weather_pipeline.utility.get_cities import load_cities_from_csv
 
 # 2001 -> 2026.12.01 (curr - 7 days)
 # 2001, 2002, 2003, ..., 2025 ((curr-7days).year-1)
@@ -75,5 +84,4 @@ def ingest_data_from_api_to_bronze_every_2_h():
     result = check_lacking_historical_data(dates)
 
     ingest_data_from_api_to_bronze(*result)
-    return
     

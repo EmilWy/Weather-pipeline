@@ -33,7 +33,7 @@ The main objectives are:
                        |
                        v
                  Bronze Layer
-                PyArrow / Parquet
+        PyArrow(engine in pandas) / Parquet
                        |
                        v
                  Silver Layer
@@ -43,12 +43,12 @@ The main objectives are:
                   Gold Layer
                        |
                        v
-                  Power BI
+                  Power BI (In works)
 ```
 
 **Orchestration and control:**
 - Apache Airflow orchestrates ingestion and transformation workflows.
-- PostgreSQL stores pipeline metadata and processing statuses.
+- PostgreSQL stores pipeline metadata (processing statuses) and aggregated data for gold layer.
 - Docker Compose manages the application environment.
 
 ## Technology Stack
@@ -56,7 +56,7 @@ The main objectives are:
 | Technology | Purpose |
 |---|---|
 | Python | Data ingestion and pipeline logic |
-| Open-Meteo API | Historical weather data source |
+| Open-Meteo API | Historical and actual weather data source |
 | Requests | API communication |
 | Apache Spark (PySpark) | Distributed data processing |
 | Parquet | Columnar data storage |
@@ -71,7 +71,8 @@ The main objectives are:
 The project uses the Open-Meteo Historical Weather API.
 
 **API endpoint:**
-`https://archive-api.open-meteo.com/v1/archive`
+Historical up to 7 day before current date: `https://archive-api.open-meteo.com/v1/archive`
+Actual data from 7 days in the past to today's date: `https://api.open-meteo.com/v1/forecast`
 
 **Weather model:** ERA5
 
@@ -83,11 +84,11 @@ The project uses the Open-Meteo Historical Weather API.
 - `precipitation` – Total precipitation.
 - `wind_speed_10m` – Wind speed at 10 meters.
 
-**Data granularity:** Every 2 hours
+**Data granularity:** Every hour (24 measurments per day)
 
-**Timezone:** UTC tz="Europe/Warsaw"
+**Timezone:** GMT
 
-**Historical period:** 2001–2026.
+**Historical period:** 2001 (Changeable) – Today.
 
 ## Medallion Architecture
 
@@ -95,42 +96,33 @@ The project uses the Open-Meteo Historical Weather API.
 
 Stores raw API responses before transformation.
 
-- Original JSON responses.
-- GZIP compression.
-- Data organized by ingestion period.
+- Original JSON responses(with GZIP compression).
+- Data organized by ingestion time.
 - Preserves the original source payload for potential reprocessing.
 
 Example:
 
-request for a year:
-```text
+#### Original idea:
+
+~~request for a year:~~
+~~data/open_meteo/historical/year=2025/response.json.gz~~
+
+~~request for a month:~~
+~~data/open_meteo/historical/year=2025/month=1/response.json.gz~~
+
+~~request for a day:~~
+~~data/open_meteo/historical/year=2025/month=1/day=1/response.json.gz~~
+
+#### Changed to:
+```
 data/
 └── open_meteo/
     └── historical/
-        └── year=2025/
+        └── ingested_at_{datetime of ingestion}
             └── response.json.gz
 ```
 
-request for a month:
-```text
-data/
-└── open_meteo/
-    └── historical/
-        └── year=2025/
-            └── month=1/
-                └── response.json.gz
-```
-
-request for a day:
-```text
-data/
-└── open_meteo/
-    └── historical/
-        └── year=2025/
-            └── month=1/
-                └── day=1/
-                    └── response.json.gz
-```
+CHANGE: Removed unnecessary file salting, which required time-consuming dictionary creation for each day, month, and year, followed by additional lookups. Missing data is already checked through the control table and data duplication is handled in silver layer, so this step is not needed in the Bronze layer. In the Silver layer, partitioning is fully handled by PySpark.
 
 ### 2. Bronze Layer
 
@@ -138,17 +130,17 @@ Stores ingested data in Parquet format.
 
 **Responsibilities:**
 - Parse raw API responses.
-- Match API responses to the corresponding cities (geographical latitude and longitude returned by API may vary).
-- Convert bi-hourly observations into individual records.
-- Add metadata such as `city_id`, `source`, `model`, `batch_id`, and `ingested_at`.
-- Preserve ingestion batch information and inform if it's ready for transformations.
+- ~~Match API responses to the corresponding cities (geographical latitude and longitude returned by API may vary).~~ REMOVED: due to small differences values of latitude and longitude from both APIs (historical/actual).
+- Convert hourly observations into individual records.
+- Change metadata in control_table such as `ingestion_status`, `ingested_at` and `bronze_path`.
+- Inform if it's ready for transformations, if there was new data then activate second dag with silver and gold transformation.
 
 Example:
 
 ```text
 data/bronze/
 └── initial_load/
-    └── year=2025/
+    └── ingested_at_{datetime of ingestion}
         └── weather.parquet
 ```
 
@@ -159,11 +151,9 @@ Stores validated, standardized, and deduplicated weather data.
 **Technology:** PySpark
 
 **Responsibilities:**
-- Schema validation and normalization.
-- Data type standardization.
 - Deduplication.
 - Derivation of `year` and `month` columns.
-- Incremental processing of new Bronze batches.
+- Incremental processing of new Bronze batches (silver_status = 'PENDING' in control_table).
 - Updating affected partitions.
 
 The Silver dataset is stored in Parquet format and partitioned by year and month.
@@ -186,7 +176,7 @@ data/silver/
 The Gold layer provides analytical datasets optimized for reporting and business analysis.
 
 **Planned responsibilities:**
-- Daily weather aggregations.
+- Daily and monthly weather aggregations.
 - Monthly and yearly weather statistics.
 - City-level comparisons.
 - Temperature and precipitation trends.
@@ -198,14 +188,13 @@ The Gold layer provides analytical datasets optimized for reporting and business
 The pipeline supports three ingestion phases:
 
 **Initial Load**
-- Historical data ingestion for 1996–2025.
-- Processing data in manageable batches.
-- Storing raw API responses in Landing and structured data in Bronze.
+- Historical data ingestion for 2001–today.
+- Processing data in manageable batches (up to 1 year).
+- Storing raw API responses (json) in Landing and structured (parquet) data in Bronze.
 
 **Historical Backfill**
-- Processing available 2026 data.
-- Filling missing historical ranges.
-- Handling incomplete or failed ingestion batches.
+- Processing available data.
+- Indicating incomplete or failed ingestion batches by tmp files.
 
 **Daily Ingestion**
 - Periodic checks for new available observations.
@@ -218,10 +207,9 @@ Apache Spark processes multiple Bronze Parquet files as a unified DataFrame.
 
 The Silver transformation process includes:
 1. Reading eligible Bronze batches.
-2. Validating and normalizing the schema.
-3. Deriving year and month from timestamps.
-4. Combining new data with existing Silver partitions.
-5. Deduplicating records using the business key.
+3. Deriving year and month from date.
+4. Combining new data with existing Silver partitions (not the whole silver every time).
+5. Deduplicating records.
 6. Replacing affected partitions.
 
 The logical deduplication key is:
@@ -231,7 +219,7 @@ city_id + timestamp_utc + model
 ```
 
 When duplicate observations are found, the latest ingestion timestamp is retained
-(using window over() insted of drop_duplicates()).
+(using window over() and order by insted of drop_duplicates()).
 
 ## Pipeline Monitoring and Control
 
@@ -249,10 +237,11 @@ Example metadata:
 | `silver_status` | NVARCHAR (20) | Silver transformation status |
 | `source_path` | TEXT | Location of Source data |
 | `bronze_path` | TEXT | Location of Bronze data |
-| `created_at` | TIMESTAMP(tz="Europe/Warsaw) | Batch registration timestamp |
-| `ingested_at` | TIMESTAMP(tz="Europe/Warsaw) | Ingestion completion timestamp |
-| `processed_at` | TIMESTAMP(tz="Europe/Warsaw) | Silver processing completion timestamp |
+| `created_at` | TIMESTAMP | Batch registration timestamp |
+| `ingested_at` | TIMESTAMP | Ingestion completion timestamp |
+| `processed_at` | TIMESTAMP | Silver processing completion timestamp |
 | `is_active` | BOOLEAN | Is record active (for future deactivation of merged small daily files) |
+| `error_mss` | TEXT | Error messege |
 
 This approach enables:
 - Tracking processed and pending batches.
@@ -341,26 +330,13 @@ After the containers are running:
 - Verify Airflow availability.
 - Trigger the ingestion DAG.
 
-
-## Data Quality
-
-The pipeline is designed to include the following validation rules:
-
-- Required columns must be present.
-- Data types must match the expected schema.
-- Timestamps must be valid and expressed in UTC.
-- City identifiers must map to configured cities (no duplicates).
-- Duplicate observations must be removed.
-- Missing or invalid weather measurements must be handled consistently.
-
 ## Future Improvements
 
-- [ ] Complete historical ingestion for all cities.
-- [ ] Implement automated daily ingestion.
-- [ ] Complete incremental Bronze-to-Silver processing and change between historical and present api mode.
+- [x] Complete historical ingestion for all cities.
+- [x] Implement automated daily ingestion.
+- [x] Complete incremental Bronze-to-Silver processing and change between historical and present api mode.
 - [ ] Implement robust schema evolution handling.
 - [ ] Add automated data quality tests.
-- [ ] Implement partition-level processing control.
 - [ ] Complete Gold analytical models.
 - [ ] Develop Power BI dashboards.
 - [ ] Add pipeline logging and monitoring.

@@ -1,16 +1,17 @@
-from weather_pipeline.storage.db_control_table import (
-    new_batch_insert, 
-    delete_batch, 
-    set_status_by_bronze,
-    deactivate_batch,
-    get_bronze_status,
-    set_status_by_source,
-    get_is_active,
-    days_months_for_merge,
-    insert_bronze_path
-    )
-from weather_pipeline.storage.db import get_connection
 import pytest
+from weather_pipeline.storage.db import get_connection
+from weather_pipeline.storage.db_control_table import (
+    days_months_for_merge,
+    deactivate_batch,
+    delete_batch,
+    get_bronze_status,
+    get_is_active,
+    insert_bronze_path,
+    new_batch_insert,
+    set_status_by_bronze,
+    set_status_by_source,
+)
+
 
 def test_postgres_connection():
     with get_connection() as conn:

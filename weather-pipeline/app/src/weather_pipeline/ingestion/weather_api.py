@@ -1,16 +1,22 @@
-import requests
-from typing import Literal
-import json
-import pendulum
 import gzip
+import json
 from pathlib import Path
-from weather_pipeline.storage.db_control_table import new_batch_insert, set_status_by_source
+from typing import Literal
+
+import pendulum
+import requests
+
 from weather_pipeline.files_config.files_locations import (
-    SOURCE_LOCATION,
-    HISTORICAL_WEATHER_URL, 
     CURRENT_WEATHER_URL,
-    VARIABLES
+    HISTORICAL_WEATHER_URL,
+    SOURCE_LOCATION,
+    VARIABLES,
 )
+from weather_pipeline.storage.db_control_table import (
+    new_batch_insert,
+    set_status_by_source,
+)
+
 
 def fetch_weather(
     cities:list[dict], 
@@ -59,17 +65,16 @@ def save_json_gzip(data:list[dict], file_location:Path) -> bool:
     file_location.parent.mkdir(parents=True,exist_ok=True,)
     file_location_tmp = file_location.with_name(file_location.name + ".tmp")
 
-    try:
-        with gzip.open(file_location_tmp, "wt", encoding="utf-8") as file:
-            json.dump(data, file)
-        file_location_tmp.replace(file_location)
-    finally:
-        if file_location_tmp.exists():
-            file_location_tmp.unlink()
-            return False
-        return True
+    with gzip.open(file_location_tmp, "wt", encoding="utf-8") as file:
+        json.dump(data, file)
+    file_location_tmp.replace(file_location)
 
-def register_weather_batch(start:pendulum.Date, end:pendulum.Date, folder: Path = None):
+    if file_location_tmp.exists():
+        file_location_tmp.unlink()
+        return False
+    return True
+
+def register_weather_batch(start:pendulum.Date, end:pendulum.Date, folder: Path | None = None):
 
     return new_batch_insert(
         start,

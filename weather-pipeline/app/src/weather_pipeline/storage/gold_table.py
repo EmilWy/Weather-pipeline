@@ -1,5 +1,6 @@
 from weather_pipeline.storage.db import get_connection
 
+
 def publish_daily_to_gold(cursor, load_id: str):
     cursor.execute(
         """
@@ -130,7 +131,6 @@ def check_if_city_table_empty() -> bool:
             FROM gold.dim_city
         )
     """
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query)
-            return not cursor.fetchone()[0]
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(query)
+        return not cursor.fetchone()[0]

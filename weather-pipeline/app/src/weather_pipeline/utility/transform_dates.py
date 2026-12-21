@@ -1,6 +1,7 @@
 import pendulum
 
-def transform_date(year:int, month:int=None, day:int=None,) -> dict:
+
+def transform_date(year:int, month:int | None=None, day:int | None=None,) -> dict:
 
     if day is not None and month is None:
         raise ValueError("Day requires month")
