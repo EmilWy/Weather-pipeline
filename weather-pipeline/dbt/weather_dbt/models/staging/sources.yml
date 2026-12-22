@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: weather_gold
+    description: "Gold tables loaded by the PySpark pipeline into PostgreSQL."
+    schema: gold
+
+    tables:
+      - name: dim_city
+        description: "Dimension containing monitored cities."
+
+      - name: fact_weather_daily
+        description: "Daily weather aggregations for each city."
+
+      - name: fact_weather_monthly
+        description: "Monthly weather aggregations for each city."

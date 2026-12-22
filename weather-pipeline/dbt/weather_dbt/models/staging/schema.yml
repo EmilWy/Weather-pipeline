@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: stg_dim_city
+    description: "Staging model for city dimension."
+
+    columns:
+      - name: city_id
+        description: "Unique identifier of a city."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: city
+        data_tests:
+          - not_null
+
+      - name: country
+        data_tests:
+          - not_null
+
+  - name: stg_fact_daily
+    description: "Staging model for daily weather data."
+
+    columns:
+      - name: city
+        description: "Reference to the city dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_dim_city')
+              field: city
+
+      - name: date
+        description: "UTC date of weather observations."
+        data_tests:
+          - not_null
+
+      - name: sample_count
+        data_tests:
+          - not_null
+
+  - name: stg_fact_monthly
+    description: "Staging model for monthly weather data."
+
+    columns:
+      - name: city
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_dim_city')
+              field: city
+
+      - name: year
+        data_tests:
+          - not_null
+
+      - name: month
+        data_tests:
+          - not_null
+
+      - name: sample_count
+        data_tests:
+          - not_null

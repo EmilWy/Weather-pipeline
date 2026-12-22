@@ -102,7 +102,7 @@ Stores raw API responses before transformation.
 
 Example:
 
-#### Original idea:
+#### Initial idea:
 
 ~~request for a year:~~
 ~~data/open_meteo/historical/year=2025/response.json.gz~~
@@ -130,7 +130,7 @@ Stores ingested data in Parquet format.
 
 **Responsibilities:**
 - Parse raw API responses.
-- ~~Match API responses to the corresponding cities (geographical latitude and longitude returned by API may vary).~~ REMOVED: due to small differences values of latitude and longitude from both APIs (historical/actual).
+- ~~Match API responses to the corresponding cities (geographical latitude and longitude returned by API may vary).~~ REMOVED: due to small differences in values of latitude and longitude from both APIs (historical/actual).
 - Convert hourly observations into individual records.
 - Change metadata in control_table such as `ingestion_status`, `ingested_at` and `bronze_path`.
 - Inform if it's ready for transformations, if there was new data then activate second dag with silver and gold transformation.

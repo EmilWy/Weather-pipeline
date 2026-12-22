@@ -3,3 +3,24 @@ Name: weather-pipeline
 Version: 0.1.0
 Summary: Weather data engineering pipeline
 Requires-Python: >=3.11
+Requires-Dist: requests<3,>=2.34
+Requires-Dist: python-dotenv<2,>=1.2
+Requires-Dist: PyYAML<7,>=6
+Requires-Dist: pandas<4,>=3.1
+Requires-Dist: numpy<3,>=2.4
+Requires-Dist: pyarrow<27,>=26
+Requires-Dist: pyspark<5,>=4.3
+Requires-Dist: psycopg2-binary<3,>=2.9
+Requires-Dist: SQLAlchemy<3,>=2.1
+Provides-Extra: dev
+Requires-Dist: pytest<10,>=9; extra == "dev"
+Requires-Dist: pytest-cov<8,>=7; extra == "dev"
+Requires-Dist: ruff<1,>=0.17; extra == "dev"
+Requires-Dist: mypy<3,>=2.4; extra == "dev"
+Requires-Dist: pre-commit<5,>=4.7; extra == "dev"
+Provides-Extra: dbt
+Requires-Dist: dbt-postgres<2,>=1.9; extra == "dbt"
+Provides-Extra: notebook
+Requires-Dist: jupyterlab; extra == "notebook"
+Requires-Dist: notebook; extra == "notebook"
+Requires-Dist: ipykernel; extra == "notebook"
