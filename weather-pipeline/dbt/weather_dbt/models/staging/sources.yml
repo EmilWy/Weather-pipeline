@@ -14,3 +14,14 @@ sources:
 
       - name: fact_weather_monthly
         description: "Monthly weather aggregations for each city."
+
+  - name: stg_gold
+    description: "Staging tables of Gold tables loaded into PostgreSQL to be truncated upon successful load."
+    schema: staging
+
+    tables:
+      - name: stg_weather_daily
+        description: "Monthly weather aggregations table for staging (Should be empty)."
+      
+      - name: stg_weather_monthly
+        description: "Monthly weather aggregations table for staging (Should be empty)."

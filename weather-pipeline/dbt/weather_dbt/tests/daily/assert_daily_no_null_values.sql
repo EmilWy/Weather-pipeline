@@ -1,6 +1,6 @@
 SELECT 
     date
-FROM {{ref('stg_fact_daily')}}
+FROM {{ref('fact_daily')}}
 WHERE temperature_avg IS NULL
    OR temperature_min IS NULL
    OR temperature_max IS NULL

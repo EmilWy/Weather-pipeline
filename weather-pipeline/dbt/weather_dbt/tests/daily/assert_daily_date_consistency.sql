@@ -3,7 +3,7 @@ WITH yesterday AS (
         city,
         date,
         LAG(date) OVER(PARTITION BY city ORDER BY date ASC) AS yst
-    FROM  {{ ref('stg_fact_daily') }}
+    FROM  {{ ref('fact_daily') }}
 ),
 
 date_difference AS (

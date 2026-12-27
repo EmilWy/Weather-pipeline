@@ -4,7 +4,7 @@ WITH full_date AS(
 		year,
 		month,
 		make_date(year, month, 1) as date
-	FROM {{ref('stg_fact_monthly')}}
+	FROM {{ref('fact_weather_monthly')}}
 ),
 prev_month AS (
 	SELECT *,

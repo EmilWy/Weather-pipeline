@@ -1,6 +1,6 @@
 WITH max_date AS (
     SELECT year, month
-    FROM {{ref('stg_fact_monthly')}}
+    FROM {{ref('fact_weather_monthly')}}
     ORDER BY year DESC, month DESC
     LIMIT 1
 )

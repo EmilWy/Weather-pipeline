@@ -3,7 +3,7 @@ SELECT
     year,
     month,
     COUNT(*) AS record_count
-FROM {{ ref('stg_fact_monthly') }}
+FROM {{ ref('fact_weather_monthly') }}
 GROUP BY
     city,
     year,

@@ -1,3 +1,3 @@
 SELECT *
-FROM {{ ref('stg_fact_daily') }}
+FROM {{ ref('fact_daily') }}
 WHERE date > NOW()::date

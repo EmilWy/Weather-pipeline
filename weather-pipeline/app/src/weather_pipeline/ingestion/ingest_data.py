@@ -43,17 +43,22 @@ def check_lacking_historical_data(dates: dict | None = None) -> tuple[str, pendu
 
     historical_end = dates["END_OF_HISTORICAL_DATE"]
     today = dates["CURRENT_DATE"].date()
-
+    
+    print(f"Lastest date in ingestion: {start_date}")
+    print(f"Historical cutoff: {historical_end}")
+    print(f"Today's date: {today}")
+    
     max_end_date = start_date.add(years=1)
 
-    if start_date <= historical_end:
+    if start_date < historical_end:
         end_date = min(max_end_date, historical_end)
+        print("a")
 
         return ("historic", start_date, end_date)
 
     if start_date < today:
         end_date = min(max_end_date, today)
-
+        print("b")
         return ("actual", start_date, end_date)
 
     return None

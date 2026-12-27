@@ -1,8 +1,8 @@
 version: 2
 
 models:
-  - name: stg_dim_city
-    description: "Staging model for city dimension."
+  - name: dim_city
+    description: "Model for city dimension."
 
     columns:
       - name: city_id
@@ -19,8 +19,8 @@ models:
         data_tests:
           - not_null
 
-  - name: stg_fact_daily
-    description: "Staging model for daily weather data."
+  - name: fact_daily
+    description: "Model for daily weather data."
 
     columns:
       - name: city
@@ -28,7 +28,7 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('stg_dim_city')
+              to: ref('dim_city')
               field: city
 
       - name: date
@@ -40,15 +40,15 @@ models:
         data_tests:
           - not_null
 
-  - name: stg_fact_monthly
-    description: "Staging model for monthly weather data."
+  - name: fact_monthly
+    description: "Model for monthly weather data."
 
     columns:
       - name: city
         data_tests:
           - not_null
           - relationships:
-              to: ref('stg_dim_city')
+              to: ref('dim_city')
               field: city
 
       - name: year
@@ -62,3 +62,9 @@ models:
       - name: sample_count
         data_tests:
           - not_null
+
+  - name: stg_fact_monthly
+    description: "Staging model for monthly weather (Should be empty)."
+
+  - name: stg_fact_daily
+    description: "Staging model for daily weather (Should be empty)."

@@ -2,7 +2,7 @@ SELECT
     city, 
     year, 
     month
-FROM {{ref('stg_fact_monthly')}}
+FROM {{ref('fact_weather_monthly')}}
 WHERE temperature_avg IS NULL
    OR temperature_min IS NULL
    OR temperature_max IS NULL
